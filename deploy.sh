@@ -37,14 +37,13 @@ git fetch origin main
 PREVIOUS_COMMIT=$(git rev-parse HEAD)
 TARGET_COMMIT=$(git rev-parse origin/main)
 
-if [[ "$PREVIOUS_COMMIT" == "$TARGET_COMMIT" ]]; then
-  echo "Already up to date."
-  exit 0
-fi
-
-if ! git merge-base --is-ancestor HEAD origin/main; then
+if [[ "$PREVIOUS_COMMIT" != "$TARGET_COMMIT" ]] && ! git merge-base --is-ancestor HEAD origin/main; then
   echo "ERROR: Non-fast-forward update. Manual intervention required."
   exit 1
+fi
+
+if [[ "$PREVIOUS_COMMIT" == "$TARGET_COMMIT" ]]; then
+  echo "Source is current; running a protected rebuild/restart."
 fi
 
 STAMP=$(date +%Y%m%d-%H%M%S)
