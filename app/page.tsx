@@ -122,6 +122,8 @@ export default function Home() {
     }
   }
   useEffect(() => {
+    // This effect intentionally hydrates the initial server-backed page state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     request();
   }, []);
   useEffect(() => {
@@ -206,6 +208,8 @@ export default function Home() {
       toggle(false);
       window.scrollTo(0, 0);
     }
+    // Apply the current URL fragment once on mount; later changes use hashchange.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     route();
     animate(
       localStorage.motion
@@ -241,7 +245,9 @@ export default function Home() {
     const g = games.find((g) => g.id === randomId);
     if (slot && g) {
       slot.scrollIntoView({ block: "center", behavior: "instant" });
-      // Open the selected game after the corresponding card is present in the DOM.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      setView(g);
+      // Open the selected game after the corresponding card is present in the DOM.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      // The matching card is now in the DOM, so open its detail view.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setView(g);
     }
     pick("");
   }, [randomId]);
@@ -780,7 +786,7 @@ export default function Home() {
                     e.preventDefault();
                     request({
                       action: "suggest",
-                      name: new FormData(e.currentTarget).get("name"),
+                      name: String(new FormData(e.currentTarget).get("name") ?? ""),
                     });
                   }}
                 >
