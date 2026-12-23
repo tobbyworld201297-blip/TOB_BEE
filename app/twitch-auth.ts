@@ -94,7 +94,20 @@ export async function sweepSessions() {
   const {results} = db.prepare("SELECT * FROM twitch_sessions WHERE validated<=?").bind(Date.now()-CHECK_INTERVAL).all<StoredSession>();
   for (const row of results) await verifySession(row);
 }
+
+// Preview access is opt-in, development-only, and restricted to the SSH tunnel origin.
+// Never enable on a public listener; the preview database must be separate.
+function previewOwner(req: Request): TwitchUser | null {
+  if (process.env.NODE_ENV !== "development" || process.env.TOBBEE_PREVIEW_OWNER !== "1" ||
+      !process.env.TOBBEE_DB_PATH?.endsWith("/tobbee-dev/dev.sqlite")) return null;
+  if (req.headers.get("host") !== "localhost:3001" || req.headers.has("x-forwarded-host") ||
+      req.headers.has("x-forwarded-for") || req.headers.has("forwarded")) return null;
+  return {user_id:"preview-owner",login:"preview",display:"TOB_BEE · DEV",avatar:""};
+}
+
 export async function user(req: Request): Promise<TwitchUser | null> {
+  const preview = previewOwner(req);
+  if (preview) return preview;
   const token = cookie(req, SESSION);
   if (!validToken(token) || !config().ready) return null;
   const row = env.DB.prepare("SELECT * FROM twitch_sessions WHERE token_hash=? AND expires>?")
@@ -103,9 +116,10 @@ export async function user(req: Request): Promise<TwitchUser | null> {
   return {user_id:row.user_id,login:row.login,display:row.display,avatar:row.avatar};
 }
 export function isOwner(user: TwitchUser | null) {
-  return !!user && !!config().owner && user.user_id === config().owner;
+  return !!user && ((process.env.NODE_ENV === "development" && process.env.TOBBEE_PREVIEW_OWNER === "1" && user.user_id === "preview-owner") || (!!config().owner && user.user_id === config().owner));
 }
 export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin");
+  if (previewOwner(req)) return origin === "http://localhost:3001";
   try { return origin === new URL(config().redirect).origin; } catch { return false; }
 }
