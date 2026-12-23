@@ -16,13 +16,13 @@ function string(value: unknown): string {
 
 function clean(s: string = "") {
   return s
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&quot;/gi, '"')
     .replace(/&#0?39;|&apos;/gi, "'")
     .replace(/&amp;/gi, "&")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 2000);
 }
@@ -42,7 +42,7 @@ const url = (s: unknown) =>
     : "";
 
 function year(s: string) {
-  return s?.match(/(?:19|20)\\d{2}/)?.[0] || "";
+  return s?.match(/(?:19|20)\d{2}/)?.[0] || "";
 }
 
 export async function steam(q: string) {
@@ -145,9 +145,9 @@ export async function details(id: string, store: string) {
       const part = html
         .split('<div class="description"')[1]
         ?.split("<div goodies")[0]
-        ?.replace(/<p class="module">[\\s\\S]*?<\\/p>/gi, "");
+        ?.replace(/<p class="module">[\s\S]*?<\/p>/gi, "");
       const text = part
-        ?.split(/<\\/p>|<br\\s*\\/?>/gi)
+        ?.split(/<\/p>|<br\s*\/?>/gi)
         .map(clean)
         .find((s) => s.length > 70 && !s.includes("©"));
       description = text || description;
