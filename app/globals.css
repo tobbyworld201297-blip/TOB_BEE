@@ -1745,3 +1745,26 @@ aside {
 .moving .cheer:hover .heartChip svg{animation:heartbeat .9s infinite}
 @keyframes confetti{0%{opacity:1;transform:translateY(0) scale(.4)}60%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.7)}}
 @keyframes heartbeat{35%{scale:1.3}60%{scale:.95}80%{scale:1.14}}
+
+/* Owner control room */
+dialog:has(.ownerDesk){width:min(1060px,96vw);max-width:96vw;max-height:90dvh}
+.inside:has(.ownerDesk){padding:0;width:100%;max-width:none}
+.ownerDesk{display:grid;grid-template-columns:220px minmax(0,1fr);min-height: min(570px,75dvh);text-align:left}
+.ownerNav{padding:24px 16px;background:#1e1922;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+.ownerBrand small,.ownerKicker{font:11px var(--font);letter-spacing:.13em;color:var(--y)}
+.ownerNav nav{display:grid;gap:6px;flex:1;align-content:start}
+.ownerNav nav button{border:1px solid transparent;background:transparent;color:inherit;text-align:left;padding:12px;border-radius:6px;cursor:pointer;font:inherit}
+.ownerNav nav button:hover,.ownerNav nav button[aria-pressed=true]{border-color:var(--y);background:#ffb71515;color:var(--y)}
+.ownerContent{padding:32px 28px;min-width:0;background:linear-gradient(145deg,#302634,#211b27)}
+.ownerStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:12px;margin:24px 0}
+.ownerStats button,.ownerGames button{border:1px solid var(--line);border-radius:8px;background:#ffffff08;color:inherit;cursor:pointer;text-align:left;padding:16px}
+.ownerStats button:hover,.ownerGames button:hover{border-color:var(--y)}
+.ownerStats strong{display:block;color:var(--y);font:32px var(--font);margin-bottom:8px}
+.ownerStats span{font-size:13px}
+.ownerActions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.ownerActions input{flex:1;min-width:130px}
+.ownerGames{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.ownerGames button{display:flex;align-items:center;gap:10px;min-width:0}
+.ownerGames button strong{flex:1;overflow-wrap:anywhere}
+.ownerGames svg{flex-shrink:0;color:var(--y)}
+@media(max-width:650px){.ownerDesk{grid-template-columns:1fr}.ownerNav{padding:16px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.ownerNav nav{display:flex;overflow-x:auto}.ownerNav nav button{white-space:nowrap}.ownerContent{padding:20px 16px}.ownerStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
