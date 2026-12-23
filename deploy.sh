@@ -60,7 +60,6 @@ echo "Exporting the live local D1 database before deployment..."
 node --import ./scripts/sites-env.mjs "$WRANGLER" d1 export DB \
   --local \
   --config "$WRANGLER_CONFIG" \
-  --persist-to "$PERSIST_DIR" \
   --output "$DB_BACKUP" \
   --skip-confirmation
 
