@@ -94,7 +94,12 @@ async function handle(req: Request) {
       req.headers.get("sec-fetch-site") === "cross-site"
     )
       return fail("Нет доступа", 403);
-    const body = (await req.json()) as any;
+    const payload: unknown = await req.json();
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return fail("Некорректный запрос");
+    }
+    const body = payload as Record<string, unknown>;
+    const id = typeof body.id === "string" ? body.id : "";
     if (body.action === "suggest") {
       const name = title.safeParse(body.name);
       if (!name.success) return fail("Введите название игры");
@@ -114,7 +119,7 @@ async function handle(req: Request) {
         .prepare(
           "INSERT OR IGNORE INTO likes SELECT id,? FROM ideas WHERE id=? AND visible=1",
         )
-        .bind(uid, body.id)
+        .bind(uid, id)
         .run();
     } else if (body.action === "moderate") {
       if (!admin) return fail("Нет доступа", 403);
@@ -124,13 +129,14 @@ async function handle(req: Request) {
             ? "UPDATE ideas SET visible=1 WHERE id=?"
             : "DELETE FROM ideas WHERE id=?",
         )
-        .bind(body.id)
+        .bind(id)
         .run();
     } else if (body.action === "vote") {
       const { poll } = data;
       if (
         body.id !== poll.id ||
         !poll.open ||
+        typeof body.choice !== "number" ||
         !Number.isInteger(body.choice) ||
         !poll.options[body.choice]
       )
@@ -161,7 +167,7 @@ async function handle(req: Request) {
         return fail("Сократите объём данных");
       const result = await db
         .prepare("UPDATE hub SET data=?,rev=rev+1 WHERE id=1 AND rev=?")
-        .bind(JSON.stringify(next), body.rev)
+        .bind(JSON.stringify(next), typeof body.rev === "number" ? body.rev : -1)
         .run();
       if (!result.meta.changes)
         return fail("Данные изменились в другой вкладке. Обновите страницу.");
