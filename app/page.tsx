@@ -45,6 +45,8 @@ const start = {
   rev: 0,
 };
 export default function Home() {
+  const [cabinetTab, setCabinetTab] = useState("overview");
+  const [cabinetSearch, setCabinetSearch] = useState("");
   const fromIdea=useRef("")
   const [tv,watch]=useState<Tune|null>(null),[shelf,setShelf]=useState(0);
   const [view, setView] = useState<Game | null>(null),
@@ -693,55 +695,30 @@ export default function Home() {
             </>
           )}
           {admin && modal === "admin" && (
-            <>
-              <h2>Кабинет</h2>{viewer&&<div className="twitchIdentity">{viewer.avatar&&<img className="twitchAvatar" src={viewer.avatar} alt=""/>}<strong>{viewer.display}</strong><small>Владелец</small></div>}<form method="post" action="/api/auth/twitch/logout" target="_top"><button className="btn" type="submit">Выйти из Twitch</button></form>
-              <button className="btn full" onClick={() => open("profile")}>
-                <Settings2 />
-                Профиль и эфир
-              </button>
-              <a href="#developers" className="btn full" onClick={()=>open()}>Заявки разработчиков · {state.developers.length}</a>
-              <a href="#ideas" className="btn full" onClick={() => open()}>
-                Предложения · На проверке{" "}
-                {ideas.filter((i) => !i.visible).length}
-              </a>
-              <h3>BEE TV</h3>
-              <p>{!ownChannel(d.youtube)?"Подключён другой канал. Доступны записи из карточек.":feed.status==="ok"?"YouTube · Последняя проверка "+new Date(feed.updated).toLocaleString("ru-RU"):feed.status==="manual"?"Для автообновления добавь YOUTUBE_API_KEY в .env на сервере.":feed.status==="loading"?"Проверяем канал…":"YouTube временно недоступен. Сохранённая подборка доступна."}</p>
-              <a className="btn full" href="#archive" onClick={()=>open()}><Tv/>Видеотека · {tapeTotal}</a>
-              <h3>Голосование</h3>
-              <p>
-                {p.question} · Голосов — {total}
-              </p>
-              <div className="row">
-                <button
-                  disabled={busy}
-                  className="btn"
-                  onClick={() => save({ ...d, poll: { ...p, open: !p.open } })}
-                >
-                  {p.open ? "Завершить" : "Возобновить"}
-                </button>
-                <button className="btn" onClick={() => open("poll")}>
-                  Новый опрос
-                </button>
-              </div>
-              <h3>Игры</h3>
-              <button
-                className="btn yellow full"
-                onClick={() => startEdit(blank)}
-              >
-                <Plus />
-                Добавить игру
-              </button>
-              {d.games.map((g) => (
-                <button
-                  key={g.id}
-                  className="item"
-                  onClick={() => startEdit(g)}
-                >
-                  {g.name}
-                  <SquarePen size={17} />
-                </button>
-              ))}
-            </>
+            <section className="ownerDesk">
+              <aside className="ownerNav">
+                <div className="ownerBrand"><small>TOB_BEE / OWNER</small><h2>Кабинет</h2></div>
+                {viewer && <div className="twitchIdentity">{viewer.avatar && <img className="twitchAvatar" src={viewer.avatar} alt=""/>}<strong>{viewer.display}</strong></div>}
+                <nav aria-label="Разделы кабинета">
+                  {[["overview","Обзор"],["games","Коллекция"],["tv","BEE TV"],["community","Сообщество"],["poll","Голосование"],["settings","Настройки"]].map(([id,label])=><button key={id} type="button" aria-pressed={cabinetTab===id} onClick={()=>setCabinetTab(id)}>{label}</button>)}
+                </nav>
+                <form method="post" action="/api/auth/twitch/logout" target="_top"><button className="btn" type="submit">Выйти из Twitch</button></form>
+              </aside>
+              <main className="ownerContent">
+                {cabinetTab==="overview" && <>
+                  <small className="ownerKicker">CONTROL ROOM</small><h2>Панель управления</h2>
+                  <div className="ownerStats">
+                    {[[d.games.length,"Игры","games"],[tapeTotal,"Записи","tv"],[ideas.filter(i=>!i.visible).length,"На проверке","community"],[total,"Голоса","poll"]].map(([n,label,id])=><button key={id} onClick={()=>setCabinetTab(String(id))}><strong>{n}</strong><span>{label}</span></button>)}
+                  </div>
+                  <h3>Быстрые действия</h3><div className="ownerActions"><button className="btn yellow" onClick={()=>startEdit(blank)}><Plus/> Добавить игру</button><button className="btn" onClick={()=>open("poll")}>Новый опрос</button><button className="btn" onClick={()=>open("profile")}><Settings2/> Профиль и эфир</button></div>
+                </>}
+                {cabinetTab==="games" && <><h2>Коллекция игр</h2><div className="ownerActions"><input aria-label="Поиск по коллекции" placeholder="Найти игру…" value={cabinetSearch} onChange={e=>setCabinetSearch(e.target.value)}/><button className="btn yellow" onClick={()=>startEdit(blank)}><Plus/> Добавить</button></div><div className="ownerGames">{d.games.filter(g=>g.name.toLowerCase().includes(cabinetSearch.toLowerCase())).map(g=><button key={g.id} onClick={()=>startEdit(g)}><Gamepad2/><strong>{g.name}</strong><SquarePen size={17}/></button>)}</div></>}
+                {cabinetTab==="tv" && <><h2>BEE TV</h2><p>{!ownChannel(d.youtube)?"Подключён другой канал. Доступны записи из карточек.":feed.status==="ok"?"YouTube · Последняя проверка "+new Date(feed.updated).toLocaleString("ru-RU"):feed.status==="manual"?"Для автообновления добавь YOUTUBE_API_KEY в .env на сервере.":feed.status==="loading"?"Проверяем канал…":"YouTube временно недоступен. Сохранённая подборка доступна."}</p><a className="btn" href="#archive" onClick={()=>open()}><Tv/> Видеотека · {tapeTotal}</a></>}
+                {cabinetTab==="community" && <><h2>Сообщество</h2><div className="ownerActions"><a href="#developers" className="btn" onClick={()=>open()}>Заявки разработчиков · {state.developers.length}</a><a href="#ideas" className="btn" onClick={()=>open()}>Предложения · На проверке {ideas.filter(i=>!i.visible).length}</a></div></>}
+                {cabinetTab==="poll" && <><h2>Голосование</h2><p>{p.question} · Голосов — {total}</p><div className="ownerActions"><button disabled={busy} className="btn" onClick={()=>save({...d,poll:{...p,open:!p.open}})}>{p.open?"Завершить":"Возобновить"}</button><button className="btn yellow" onClick={()=>open("poll")}>Новый опрос</button></div></>}
+                {cabinetTab==="settings" && <><h2>Настройки</h2><button className="btn" onClick={()=>open("profile")}><Settings2/> Профиль и эфир</button></>}
+              </main>
+            </section>
           )}
           {admin && ["edit", "poll", "profile"].includes(modal) && (
             <form
