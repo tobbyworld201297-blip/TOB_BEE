@@ -13,7 +13,7 @@ export function config() {
   let validRedirect = false;
   try {
     const u = new URL(redirect);
-    validRedirect = u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && u.pathname === "/api/auth/twitch/callback";
+    validRedirect = u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && u.pathname === "/api/auth/twitch/callback" && (process.env.NODE_ENV !== "production" || redirect === DEFAULT_REDIRECT);
   } catch {}
   return { id, secret, owner, redirect, ready: Boolean(id && secret && owner && /^\d+$/.test(owner) && validRedirect) };
 }

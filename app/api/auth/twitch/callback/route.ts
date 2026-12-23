@@ -10,13 +10,13 @@ export async function GET(req:Request) {
   const challenge=await env.DB!.prepare("DELETE FROM twitch_challenges WHERE state_hash=? AND expires>? RETURNING return_to").bind(await hash(state),Date.now()).first<{return_to:string}>();
   if(!challenge || !code || q.has("error")) return errorRedirect("Вход отменён или запрос устарел.");
   try {
-    const exchange=await fetch("https://id.twitch.tv/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:c.id!,client_secret:c.secret!,code,redirect_uri:c.redirect,grant_type:"authorization_code"}),signal:AbortSignal.timeout(10000)});
+    const exchange=await fetch("https://id.twitch.tv/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:c.id!,client_secret:c.secret!,code,redirect_uri:c.redirect,grant_type:"authorization_code"}),signal:AbortSignal.timeout(10000),redirect:"error"});
     if(!exchange.ok)throw Error();
     const {access_token}=await exchange.json() as {access_token?:string};
     if(typeof access_token!=="string" || !access_token)throw Error();
     const valid=await validateProviderToken(access_token);
     if(!valid)throw Error();
-    const identity=await fetch("https://api.twitch.tv/helix/users",{headers:{"Client-Id":c.id!,Authorization:"Bearer "+access_token},signal:AbortSignal.timeout(10000)});
+    const identity=await fetch("https://api.twitch.tv/helix/users",{headers:{"Client-Id":c.id!,Authorization:"Bearer "+access_token},signal:AbortSignal.timeout(10000),redirect:"error"});
     if(!identity.ok)throw Error();
     const {data}=await identity.json() as {data:{id:string,login:string,display_name:string,profile_image_url:string}[]};
     const u=data?.[0];
