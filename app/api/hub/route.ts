@@ -1,6 +1,10 @@
-import { env } from "cloudflare:workers";
-import { initial, Hub } from "../../data";
+import { env } from "../../../db/sqlite";
+import { user, isOwner, config, sameOrigin } from "../../twitch-auth";
+import { initial } from "../../data";
+import type { Hub } from "../../data";
 import { z } from "zod";
+import {seal,reveal} from "./vault";
+const normalize=(v:string)=>v.normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
 export const dynamic = "force-dynamic";
 const str = z.string().max(2000),
   link = z.union([z.literal(""), str.url().startsWith("https://")]);
@@ -22,7 +26,7 @@ const schema = z.object({
         streamYear: str.optional(),
         mode: str.optional(),
         score: str.optional(),
-        chat:z.boolean().optional(),hideChannel:z.boolean().optional(), 
+        chat:z.boolean().optional(),hideChannel:z.boolean().optional(),
         genre: str,
         description: str.optional(),
         shots: z
@@ -58,28 +62,32 @@ const schema = z.object({
     open: z.boolean(),
   }),
 });
+const suggestion=z.object({
+ year:z.string().max(24).default(""),genre:z.string().max(120).default(""),
+ cover:link.default(""),description:str.default(""),shots:z.array(str.url().startsWith("https://")).max(6).default([])
+});
 const fail = (error: string, status = 400) =>
-  Response.json({ error }, { status });
+  Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
 async function handle(req: Request) {
-  const uid = req.headers.get("oai-authenticated-user-id");
+  const viewer = await user(req);
+  const uid = viewer ? "twitch:" + viewer.user_id : null;
+  const admin = isOwner(viewer);
   const db = env.DB!;
   const read = () =>
     db
       .prepare("SELECT * FROM hub WHERE id=1")
       .first<{ owner: string; rev: number; data: string }>();
   let row = await read();
-  // Provision on the owner's first visit while hosting is owner-private.
+  // Ownership is configured independently of the first visitor.
   if (!row && uid) {
     await db
       .prepare("INSERT OR IGNORE INTO hub VALUES(1,?,?,0)")
-      .bind(uid, JSON.stringify(initial))
+      .bind("twitch:" + config().owner, JSON.stringify(initial))
       .run();
     row = await read();
   }
-  const admin = !!uid && row?.owner === uid;
   let data: Hub = row ? JSON.parse(row.data) : initial;
-  if (row?.rev === 0 && data.games.length === 4) data = initial;
-  else
+  if (row)
     data.games = data.games.map((g) => {
       const demo = initial.games.find(
         (item) =>
@@ -91,29 +99,52 @@ async function handle(req: Request) {
     if (!uid) return fail("Войдите для участия", 401);
     if (
       req.headers.get("content-type") !== "application/json" ||
-      req.headers.get("sec-fetch-site") === "cross-site"
+      !sameOrigin(req)
     )
       return fail("Нет доступа", 403);
-    const payload: unknown = await req.json();
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      return fail("Некорректный запрос");
-    }
-    const body = payload as Record<string, unknown>;
-    const id = typeof body.id === "string" ? body.id : "";
-    if (body.action === "suggest") {
+    let raw: unknown;
+    try { raw = await req.json(); } catch { return fail("Неверный формат запроса"); }
+    // Reject malformed action payloads before binding SQLite parameters.
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return fail("Неверный формат запроса");
+    const body=raw as Record<string,unknown>;
+    if (typeof body.action !== "string") return fail("Неизвестное действие");
+    if (!["developer","reveal","dismiss","unlike","suggest", "like", "moderate", "vote", "save"].includes(body.action)) return fail("Неизвестное действие");
+    if (["like","unlike","reveal","dismiss","moderate"].includes(body.action) && (typeof body.id !== "string" || body.id.length > 120)) return fail("Неверная карточка");
+    const id=typeof body.id === "string" ? body.id : "";
+    if (body.action === "moderate" && body.approve !== undefined && typeof body.approve !== "boolean") return fail("Неверное действие");
+
+    if(body.action==="reveal"||body.action==="dismiss"){
+      if(!admin)return fail("Нет доступа",403)
+      if(body.action==="reveal"){
+        const row=db.prepare("SELECT sealed FROM developer_games WHERE id=?").bind(id).first<{sealed:string}>()
+        if(!row)return fail("Заявка не найдена",404)
+        try{return Response.json({secret:reveal(id,row.sealed)},{headers:{"Cache-Control":"private, no-store"}})}
+        catch{return fail("Не удалось открыть ключ. Проверьте файл хранилища.",500)}
+      }
+      db.prepare("DELETE FROM developer_games WHERE id=?").bind(id).run()
+    }else if (body.action === "suggest"||body.action==="developer") {
       const name = title.safeParse(body.name);
       if (!name.success) return fail("Введите название игры");
-      const key = name.data.toLowerCase().replace(/\s+/g, " ");
-      if (data.games.some((g) => g.name.toLowerCase() === key))
-        return fail("Игра уже есть в каталоге");
-      const added = await db
-        .prepare(
-          "INSERT OR IGNORE INTO ideas SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM ideas WHERE author=? AND visible=0)<5",
-        )
-        .bind(crypto.randomUUID(), name.data, key, uid, admin ? 1 : 0, uid)
-        .run();
-      if (!added.meta.changes)
-        return fail("Игра уже предложена или у вас 5 заявок на проверке.");
+      const key=normalize(name.data),id=crypto.randomUUID();
+      const parsed=suggestion.safeParse(body.details||{})
+      if(!parsed.success)return fail("Проверьте описание и ссылки HTTPS. Можно прикрепить до 6 скриншотов.")
+      const details=JSON.stringify(parsed.data)
+      if(body.action==="developer"){
+        const checked=z.object({secret:z.string().trim().min(4).max(256),platform:z.string().trim().min(1).max(60)}).safeParse(body)
+        if(!checked.success)return fail("Укажите платформу и ключ активации.")
+        let sealed:string
+        try{sealed=seal(id,checked.data.secret)}catch{return fail("Не удалось сохранить ключ. Сообщите владельцу сайта.",503)}
+        const result=db.prepare("INSERT OR IGNORE INTO developer_games SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM developer_games WHERE author=?)<5")
+          .bind(id,uid,viewer!.login,name.data,details,checked.data.platform,sealed,Date.now(),uid).run()
+        if(!result.meta.changes)return fail("Вы уже отправили эту игру или достигли лимита в 5 заявок.")
+      }else{
+        if(data.games.some(g=>normalize(g.name)===key))return fail("Эта игра уже в коллекции.")
+        const added=db.prepare("INSERT OR IGNORE INTO ideas(id,title,key,author,visible,details) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM ideas WHERE author=? AND visible=0)<5")
+          .bind(id,name.data,key,uid,admin?1:0,details,uid).run()
+        if(!added.meta.changes)return fail("Игра уже предложена или у вас 5 заявок на проверке.")
+      }
+    } else if(body.action==="unlike"){
+      db.prepare("DELETE FROM likes WHERE idea=? AND uid=?").bind(id,uid).run()
     } else if (body.action === "like") {
       await db
         .prepare(
@@ -136,8 +167,7 @@ async function handle(req: Request) {
       if (
         body.id !== poll.id ||
         !poll.open ||
-        typeof body.choice !== "number" ||
-        !Number.isInteger(body.choice) ||
+        typeof body.choice !== "number" || !Number.isInteger(body.choice) ||
         !poll.options[body.choice]
       )
         return fail("Голосование изменилось. Обновите страницу.");
@@ -151,6 +181,7 @@ async function handle(req: Request) {
         return fail("Голос уже принят или опрос обновился. Обновите страницу.");
     } else {
       if (!admin) return fail("Нет доступа", 403);
+      if (typeof body.rev !== "number" || !Number.isSafeInteger(body.rev)) return fail("Неверная версия");
       const checked = schema.safeParse(body.data);
       if (!checked.success)
         return fail(
@@ -167,10 +198,13 @@ async function handle(req: Request) {
         return fail("Сократите объём данных");
       const result = await db
         .prepare("UPDATE hub SET data=?,rev=rev+1 WHERE id=1 AND rev=?")
-        .bind(JSON.stringify(next), typeof body.rev === "number" ? body.rev : -1)
+        .bind(JSON.stringify(next), body.rev)
         .run();
       if (!result.meta.changes)
         return fail("Данные изменились в другой вкладке. Обновите страницу.");
+      if(typeof body.source==="string"&&body.source)db.prepare("DELETE FROM ideas WHERE id=?").bind(body.source).run()
+      const newTitles=next.games.filter(g=>!data.games.some(old=>old.id===g.id&&old.name===g.name))
+      for(const g of newTitles)db.prepare("DELETE FROM ideas WHERE key=?").bind(normalize(g.name)).run()
       row = await read();
       data = JSON.parse(row!.data);
     }
@@ -183,15 +217,19 @@ async function handle(req: Request) {
     .all<{ choice: number; total: number; mine: number }>();
   const { results: ideas } = await db
     .prepare(
-      "SELECT i.id,i.title,i.visible,count(l.uid) AS likes,coalesce(max(l.uid=?),0) AS liked FROM ideas i LEFT JOIN likes l ON i.id=l.idea WHERE i.visible=1 OR i.author=? OR ?=1 GROUP BY i.id ORDER BY i.visible,likes DESC,i.rowid DESC",
+      "SELECT i.id,i.title,i.details,i.visible,count(l.uid) AS likes,coalesce(max(l.uid=?),0) AS liked FROM ideas i LEFT JOIN likes l ON i.id=l.idea WHERE i.visible=1 OR i.author=? OR ?=1 GROUP BY i.id ORDER BY i.visible,likes DESC,i.rowid DESC",
     )
     .bind(uid || "", uid || "", admin ? 1 : 0)
-    .all();
+    .all<{details:string}>();
+  const developers=uid?db.prepare("SELECT id,title,details,login,platform,created FROM developer_games WHERE author=? OR ?=1 ORDER BY created DESC").bind(uid,admin?1:0).all<{details:string}>().results:[]
   return Response.json(
     {
-      ideas,
+      ideas:ideas.map(i=>({...i,details:JSON.parse(i.details)})),
+      developers:developers.map(i=>({...i,details:JSON.parse(i.details)})),
       admin,
       signed: !!uid,
+      viewer: viewer ? { login: viewer.login, display: viewer.display, avatar: viewer.avatar } : null,
+      authReady: config().ready,
       data,
       rev: row?.rev || 0,
       counts: data.poll.options.map(

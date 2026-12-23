@@ -1,0 +1,223 @@
+.airArchive>h2{display:none}
+.airArchive .withGuide:not(.tvWide){display:block}
+.airArchive .withGuide .tvUnit{container-type:normal;background:none;padding:0;box-shadow:none;border:0}
+.vault header,.vault header>div,.finder label,.railWrap,.gamesStrip,.gamesStrip button,.transportBar,.playingLine,.rackHeading{display:flex;align-items:center}
+.vault header{position:static;background:none;border:0;justify-content:space-between;gap:12px;padding:0;margin:0 0 18px;flex-wrap:wrap}
+.vault header>div{gap:15px}
+.vault h2{font-size:clamp(28px,3vw,40px);margin:0;color:#ffefcf}
+.vault h2:before{content:"";display:inline-block;width:25px;height:24px;margin-right:13px;background:repeating-linear-gradient(110deg,transparent 0 4px,#ffb715 4px 9px);transform:skewX(-1deg)}
+.vault header small{font-size:15px;color:#d0bcca}
+.finder{width:min(410px,100%)}
+.finder label{flex:1;min-width:0;background:#201422;border:1px solid #ffffff25;border-radius:12px;padding-left:13px;color:#e1cdd8}
+.finder input{margin:0;min-width:0;height:44px;background:transparent;border:0}
+.finder button,.railWrap>button,.transportBar button,.playingLine a,.playingLine button,.saveTape{display:grid;place-items:center;min-width:40px;height:40px;border-radius:11px;color:#f6ddd9}
+.finder button,.railWrap>button{border:1px solid #ffffff22;background:#422b3d}
+.railWrap{gap:9px;margin-bottom:20px}
+.gamesStrip{gap:9px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.gamesStrip button{gap:9px;white-space:nowrap;scroll-snap-align:start;height:46px;flex:none;border-radius:10px;border:1px solid #f4d0b725;padding:5px 13px 5px 6px;background:#392337;font-size:15px}
+.gamesStrip button:first-child{padding-left:15px}
+.gamesStrip img{height:34px;width:53px;object-fit:cover;border-radius:6px}
+.gamesStrip b{font:600 14px monospace;opacity:.76}
+.vault .gamesStrip button[aria-pressed=true]{background:#ffbb29;color:#281b2b;border-color:#ffdc81}
+.beeCinema{position:relative;display:grid;grid-template-columns:1.13fr 1fr;gap:0;isolation:isolate;border-radius:26px;background:linear-gradient(130deg,#4b2d42,#241829 65%);border:1px solid #ffc88340;box-shadow:0 18px 34px #10091754,inset 0 2px #ffc89115}
+.projection{min-width:0;background:radial-gradient(ellipse at 48% 46%,#ee863839,transparent 68%),url(/night-sky.svg) center/670px auto;padding:10px 24px 18px;border-radius:inherit}
+.beeCinema.solo{display:block;background:none;border:0;box-shadow:none}
+.solo .projection{padding:0}
+.tvWide .projection{background-color:#2a192b;padding:12px}
+.machine{position:relative;isolation:isolate;width:100%;aspect-ratio:1/1;container-type:inline-size}
+.machine:before{content:"";position:absolute;bottom:0;left:2%;right:2%;height:8%;border-radius:100%;background:#100813c9;filter:blur(8px)}
+.terminalCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.terminalGlass,.panelKey,.deckSlot{position:absolute;background:transparent;margin:0;padding:0;border:0}
+.terminalGlass{border-radius:12% / 15%;overflow:hidden;container-type:inline-size;background:#100e16}
+.terminalGlass iframe{border:0;display:block;width:100%;height:100%;background:#0e0811}
+.terminalGlass:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,#09031080 100%),linear-gradient(140deg,#ffeabb29,transparent 31%);border-radius:inherit;box-shadow:inset 0 0 14px #000b}
+.terminalGlass .tvPoster b{left:8%;bottom:10%}
+.terminalGlass .tvPoster span{left:9%;top:12%;color:#ffdc78}
+.terminalGlass .tvPoster i{width:17%}
+.terminalGlass .crtFilm{inset:0;mask-image:linear-gradient(transparent,#000 20% 75%,transparent)}
+.terminalGlass .crtFilm canvas{opacity:.075}
+.panelKey{border-radius:50%}
+.panelKey:hover,.deckSlot:hover,.beeCinema[data-holding=true] .deckSlot{box-shadow:0 0 18px #ffa937aa,inset 0 0 10px #ffcd5688;outline:2px solid #ffc353}
+.beeCinema[data-holding=true] iframe{pointer-events:none}
+.deckSlot{border-radius:6px}
+.machine .crtStrike{top:12%;left:55%}
+.beeCinema[data-flat=true] .terminalGlass{inset:5%!important;transform:none!important;width:90%!important;height:90%!important}
+.beeCinema[data-flat=true] :is(.panelKey,.deckSlot){display:none}
+.transportBar{margin:12px auto;justify-content:center;gap:clamp(4px,.75vw,10px)}
+.transportBar button{background:linear-gradient(#54394d,#3d2a3e);box-shadow:inset 0 1px #ffffff30,0 3px #160e1b;min-width:44px;height:43px}
+.transportBar button:disabled{opacity:.42}
+.transportBar svg{width:18px}
+.transportBar .mainPlay{background:linear-gradient(#ffd060,#ffaf14);color:#281a2a;min-width:64px}
+.mainPlay svg{fill:currentColor}
+.transportBar .shake{display:flex;justify-content:center;gap:9px;padding:0 13px;font-size:14px}
+.transportBar .crtGlove{font-size:1.05px}
+.playingLine{gap:6px;margin:17px auto 5px;line-height:1.35}
+.playingLine>div{min-width:0;margin-right:auto}
+.playingLine small,.tapeTitle small{display:block;color:#ffcb6b;font-size:14px}
+.playingLine strong{display:block;font:19px var(--font);overflow-wrap:anywhere;margin-top:3px}
+.projection .deckExtras{justify-content:space-between}
+.projection .deckExtras button{text-align:left}
+.rack{display:flex;flex-direction:column;min-width:0;background:#1f1423b8;border-left:1px solid #f8c59722;padding:20px;border-radius:0 26px 26px 0}
+.rack[hidden]{display:none}
+.rackHeading{gap:10px;justify-content:space-between;padding:1px 5px 16px}
+.rackHeading strong{font:clamp(19px,2vw,26px) var(--font);overflow-wrap:anywhere}
+.rackHeading span{flex:none;padding:5px 9px;border:1px solid #f1c99b4d;color:#e5c4ba;border-radius:5px;font:600 14px monospace}
+.rackScroll{overflow:auto;scrollbar-color:#956377 #2c1a2c;scrollbar-width:thin;flex:1 1 0;min-height:320px;padding-right:6px;scroll-padding-block:10px}
+.episodeRow{position:relative;display:grid;grid-template-columns:45% minmax(0,1fr) 38px;align-items:center;gap:10px;padding:12px 8px;min-height:126px;margin-bottom:10px;background:linear-gradient(105deg,#472f41,#312135);border:1px solid #e1b79f20;border-radius:15px;box-shadow:inset 0 1px #ffffff08}
+.episodeRow[data-active=true]{border-color:#ffb715ab;background:linear-gradient(105deg,#684238,#392332)}
+.episodeRow:hover{border-color:#ffd2879c}
+.episodeRow .vhsGrab{position:relative;cursor:pointer;touch-action:pan-y;user-select:none;filter:drop-shadow(0 6px 5px #0f07168c)}
+.vhsGrab:active{cursor:pointer}
+.vhsGrab canvas,.vhsGrab img{width:100%;height:auto;display:block}
+.episodeRow[data-away=true] canvas{visibility:hidden}
+.vhsGrab span,.vhsGrab img{position:absolute;inset:8% 6%;border-radius:7px;display:grid;place-items:center;color:#ffbd37;background:#211422;border:1px dashed #ffc36673;font-size:14px}
+.tapeTitle{min-width:0;text-align:left;overflow-wrap:anywhere}
+.tapeTitle strong,.tapeTitle em{display:block;margin-top:6px;line-height:1.3}
+.tapeTitle strong{font-size:17px}
+.tapeTitle em{font-size:14px;color:#d7bfcc;font-style:normal}
+.saveTape{min-width:34px;color:#c5aebe}
+.rackTip{display:block;margin-top:12px;text-align:center;color:#dfc7cf}
+.resetRack{padding:20px;color:#ffbf48}
+.beeCinema[data-busy=true] .episodeRow button{pointer-events:none}
+:is(.finder,.railWrap,.transportBar,.playingLine,.episodeRow) button:not(:disabled):hover{filter:brightness(1.2)}
+@container(max-width:440px){.transportBar .shake span:last-child{display:none}}
+@media(max-width:1000px){.beeCinema{grid-template-columns:1fr 1fr}.projection,.rack{padding:12px}.transportBar .shake span:last-child{display:none}.transportBar button{min-width:38px}.tapeTitle strong{font-size:15px}.episodeRow{grid-template-columns:42% minmax(0,1fr) 33px;gap:5px}}
+@media(max-width:800px){.beeCinema{display:block}.rack{border-top:1px solid #f1ccac38;border-left:none;border-radius:0 0 23px 23px}.rackScroll{flex:auto;min-height:0;max-height:64dvh}.projection{max-width:570px;margin:auto}.finder{width:100%}.vault header{margin-bottom:10px}.vault header>div{gap:9px}.roomTip{display:none}.rackHeading{padding-bottom:10px}.railWrap>button{display:none}.railWrap{margin-bottom:12px}.transportBar .mainPlay{min-width:47px}.transportBar button{min-width:36px}.transportBar .shake{padding:0 8px}.episodeRow{min-height:104px}.gamesStrip button{font-size:14px}.playingLine strong{font-size:17px}}
+@media(max-width:380px){.transportBar{gap:4px}.transportBar button{min-width:33px}.transportBar .mainPlay{min-width:38px}.transportBar .shake{padding:0 5px}.rack,.projection{padding:8px}.tapeTitle small{font-size:13px}}
+.machine{scroll-margin-top:85px}
+.terminalGlass{border-radius:11% / 14%}
+.beeCinema[data-busy=true] .terminalGlass button{pointer-events:none}
+@media(max-width:800px){.machine{scroll-margin-top:72px}.vault header small{font-size:14px}.vault h2:before{width:18px;height:20px;margin-right:8px}}
+.episodeRow[data-active=true] .vhsGrab:after{content:"";position:absolute;left:28%;right:28%;bottom:0;height:3px;border-radius:8px;background:#ffb715;box-shadow:0 0 10px #ffb7159c}
+.terminalGlass{box-shadow:inset 0 0 29px #0c071455}
+.machine{max-width:645px;margin:auto}
+.machine .rotary{touch-action:none;cursor:pointer}
+.machine .panelKey{transition:box-shadow .18s,background .18s}
+.machine .panelKey:not(.rotary):active{background:#19080538;box-shadow:inset 0 4px 7px #1709178a}
+.readout{position:absolute;bottom:1.5%;left:50%;transform:translateX(-50%);background:#24172c;color:#ffce60;border:1px solid #ffc34588;padding:7px 14px;border-radius:8px;white-space:nowrap;pointer-events:none;font:14px var(--font);box-shadow:0 4px 12px #180a1d8a}
+.terminalGlass:has(iframe):after{background:radial-gradient(ellipse at center,transparent 68%,#160f2226)}
+
+/* Fixed cinema layout. Only the programme list scrolls. */
+body:has(.airArchive){overflow:hidden}
+:is(.moving,.quiet):has(.airArchive){display:flex;flex-direction:column;height:100dvh}
+main.wrap:has(.airArchive){display:flex;flex-direction:column;min-height:0;flex:1;margin:0 auto;padding:clamp(5px,1.6vh,18px) 0;width:min(96%,1510px)}
+main:has(.airArchive)>aside{margin:0 0 5px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.airArchive,.airArchive .tvBoard.withGuide,.airArchive .tvUnit{display:flex!important;flex-direction:column;min-height:0;flex:1;margin:0}
+.journalToggle summary{cursor:pointer;text-align:center;color:#ffce79}
+.journalToggle .journal{position:fixed;inset:15% 6% 6%;overflow:auto;z-index:4}
+.vault{min-width:0}
+.vault header,.railWrap{margin:0 0 clamp(5px,1.3vh,14px)}
+.airArchive .vault h2{margin:0;font-size:clamp(20px,3.3vh,34px)}
+.withGuide .beeCinema{grid-template-columns:1.36fr 1fr;min-height:0;flex:1;grid-template-rows:minmax(0,1fr)}
+.withGuide .projection{display:flex;flex-direction:column;min-height:0;padding:0 14px 7px;overflow:hidden}
+.withGuide .rack,.withGuide .rackScroll{min-height:0}
+.viewportTV{position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+.withGuide .viewportTV{flex:1;min-height:0;container-type:size}
+.viewportTV .machine{width:100%;max-width:none;margin:0;transform:scale(var(--zoom,1));transition:transform .48s cubic-bezier(.2,.65,.25,1);transform-origin:44% 50%}
+.withGuide .viewportTV .machine{width:min(100cqw,100cqh)}
+.machine:before{display:none}
+.viewportTV[data-drag=true]{cursor:grabbing;user-select:none}
+.viewportTV[data-drag=true] iframe{pointer-events:none}
+.orbitHelp{position:absolute;bottom:2px;left:0;color:#f3daceab;font-size:11px;pointer-events:none}
+.withGuide .transportBar{margin:6px 0;flex:none}
+.withGuide .playingLine{margin:3px 0;flex:none}
+.withGuide .playingLine strong,.withGuide .playingLine small,.tapeTitle strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.withGuide .playingLine strong{font-size:16px}
+.withGuide .deckExtras{flex-wrap:nowrap;gap:8px;flex:none}
+.withGuide .deckExtras button{min-width:0;font-size:13px;white-space:nowrap;overflow:hidden}
+.withGuide .deckExtras button:last-child{flex:none}
+.tvUnit .tvError{margin:0;font-size:13px}
+.episodeRow .vhsGrab,.episodeRow .vhsGrab canvas{transition:transform .42s cubic-bezier(.2,.65,.2,1)}
+.moving .episodeRow .vhsGrab:hover canvas{transform:translateY(-2px) scale(1.024)}
+.saveTape{display:grid;place-items:center;color:#ffa9ab}
+.saveTape:hover,.saveTape[aria-pressed=true]{color:#ff586e;filter:drop-shadow(0 0 6px #ff647568)}
+.machine .rotary:hover,.machine .rotary:focus-visible{outline:0;box-shadow:none}
+.machine .panelKey:enabled:active{translate:none}
+.machine .panelKey{min-height:0;min-width:0;overflow:visible;line-height:0}
+.rotary .dialGuide{position:absolute;left:-16%;width:132%;height:auto;top:-21%;overflow:visible;pointer-events:none;fill:none;stroke:#fff9ab;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s;filter:drop-shadow(0 0 2px #ffb715) drop-shadow(0 0 4px #ff9d00)}
+.rotary:is(:hover,:focus-visible,:active) .dialGuide{opacity:1}
+.machine .terminalGlass{border-radius:0;clip-path:polygon(var(--tube));background:#110e17}
+.machine .terminalGlass .tvPoster{border-radius:0}
+.machine .terminalGlass:after,.machine .terminalGlass:has(iframe):after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse 55% 62% at 50% 46%,transparent 66%,#190b2240 87%,#050510db),radial-gradient(ellipse 39% 10% at 30% 6%,#fffbe65e,transparent 99%),radial-gradient(ellipse 6% 46% at 3% 46%,#fff1de59,transparent),radial-gradient(ellipse 49% 8% at 55% 97%,#cbeaff55,transparent),linear-gradient(124deg,#fffffa30 7%,transparent 31%,transparent 76%,#ede8ff21);box-shadow:inset 0 0 2cqw 1cqw #06030b99;border-radius:23% / 26%}
+.machine .terminalGlass:before{position:absolute;content:"";top:5%;left:9%;width:42%;height:19%;border-radius:60%;border-top:1cqw solid #fff9e78c;rotate:-7deg;filter:blur(.22cqw);pointer-events:none;z-index:4}
+.machine .terminalGlass:has(iframe):before{opacity:.43}
+.viewportTV.immersive,.viewportTV:fullscreen{position:fixed!important;inset:0!important;z-index:1000;width:100vw!important;height:100dvh!important;background:#050309}
+body:has(.immersive) header{z-index:0}
+body:has(.immersive) .beeCinema,body:has(.immersive) .viewportTV{isolation:auto;overflow:visible}
+body:has(.immersive) .tvUnit{container-type:normal}
+.viewportTV.immersive .machine{width:100%!important;height:100%!important;transform:none;transition:none}
+.immersive .machine .terminalGlass{inset:56px 0 0!important;width:100%!important;height:calc(100% - 56px)!important;visibility:visible!important;transform:none;border-radius:0;clip-path:none}
+.immersive .machine .tvPoster img{object-fit:contain}
+.immersive .machine .terminalCanvas{opacity:0;transform-origin:0 0}
+.immersive :is(.panelKey,.deckSlot,.terminalGlass:before,.terminalGlass:after,.crtFilm,.readout){display:none}
+.exitTV{position:absolute;left:16px;right:auto;top:calc(env(safe-area-inset-top, 0px) + 6px);width:44px;height:44px;display:grid;place-items:center;background:#221629ee;border:1px solid #ffeaba85;border-radius:13px;z-index:20;box-shadow:0 3px 16px #0008}
+@media(max-height:760px){
+ .withGuide .gamesStrip button{height:34px}.gamesStrip img{height:25px;width:42px}.finder input{height:34px}
+ .withGuide .deckExtras button{min-height:24px}.withGuide .transportBar button{height:35px}
+ .withGuide .rack{padding:10px}.withGuide .rackHeading{padding-bottom:7px}
+ .withGuide .episodeRow{min-height:94px;padding-block:4px}
+}
+@media(max-width:800px) and (orientation:portrait){
+ .withGuide .beeCinema{display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1.85fr) minmax(0,1fr)}
+ .withGuide .projection{width:100%;padding:0 7px 4px}
+ .vault header{display:grid;grid-template-columns:1fr 1.24fr;gap:4px}
+ .vault header small,.orbitHelp,.rackHeading,.playingLine small{display:none}
+ .vault h2:before{display:none}
+ .finder input{height:32px;font-size:13px;padding:4px}
+ .gamesStrip button{height:34px}.gamesStrip img{height:24px;width:36px}
+ .withGuide .transportBar button{height:34px}.withGuide .playingLine strong{font-size:14px}
+ .withGuide .playingLine{margin:0}.playingLine a,.playingLine button{height:28px;min-width:30px}
+ .withGuide .deckExtras button{min-height:22px;font-size:12px}
+ .withGuide .rack{padding:6px}.rackScroll{padding-right:2px}
+ .episodeRow{grid-template-columns:32% minmax(0,1fr) 32px;min-height:80px;padding:3px 5px;margin-bottom:5px}
+ .episodeRow .tapeTitle strong{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .tapeTitle small,.tapeTitle em{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .withGuide .beeCinema{display:grid;grid-template-columns:55% 45%}
+ .withGuide .projection{width:100%;padding:0 4px}
+ .withGuide .playingLine,.withGuide .deckExtras,.orbitHelp,.rackHeading,.vault header>div:first-child{display:none}
+ .vault{display:flex;gap:6px}.vault header{width:26%;flex:none}.railWrap{flex:1;min-width:0}
+ .withGuide .transportBar button{height:30px;min-width:32px}.withGuide .transportBar{margin:3px 0}
+ .withGuide .rack{padding:4px}.withGuide .episodeRow{min-height:70px}
+}
+@media(prefers-reduced-motion:reduce){.machine,.vhsGrab canvas{transition:none!important}}
+.airArchive .tvBoard.withGuide{align-items:stretch;width:100%}
+.airArchive .withGuide .tvUnit{width:100%;max-width:100%;min-width:0}
+.viewportTV.immersive .machine{position:absolute;inset:0;aspect-ratio:auto;min-height:0;min-width:0}
+.immersive .machine .terminalGlass{transform:none}
+.immersive .terminalCanvas{display:block}
+.withGuide .rack{overflow:hidden}
+.withGuide .rackHeading strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:800px) and (orientation:portrait){.withGuide .rackHeading{display:none}}
+
+/* The viewport never masks the TV mesh. Only the contact surface dissolves. */
+.woodPlane{position:absolute;left:50%;pointer-events:none;display:block;max-width:none;height:auto;aspect-ratio:1}
+.viewportTV:not(.immersive) .machine{isolation:isolate}
+.viewportTV .terminalCanvas{z-index:1}
+.viewportTV .terminalGlass{z-index:2}
+.viewportTV :is(.panelKey,.deckSlot){z-index:3}
+.viewportTV .readout{z-index:5}
+.viewportTV .orbitHelp{z-index:4}
+.viewportTV .machine .rotary,.viewportTV .rotary *{cursor:pointer}
+.viewportTV .terminalGlass iframe{display:block;position:absolute;inset:0;margin:0;border:0;border-radius:0;min-width:0;min-height:0;max-width:none;max-height:none;width:100%;height:100%;transform:none;translate:none}
+@container(max-width:280px){
+ .viewportTV:not(.immersive) .terminalGlass iframe{width:200%;height:200%;transform:scale(.5);transform-origin:0 0}
+}
+.viewportTV:is(.immersive,:fullscreen) .machine .terminalGlass,
+.viewportTV:is(.immersive,:fullscreen) .machine .terminalGlass > :is(iframe,.tvPoster,.tvBlack){
+ border-radius:0!important;clip-path:none!important;mask:none!important;filter:none!important;box-shadow:none!important;opacity:1!important;pointer-events:auto!important;background:#000
+}
+.viewportTV:is(.immersive,:fullscreen) :is(.woodPlane,.crtFilm),
+.viewportTV:is(.immersive,:fullscreen) .machine .terminalGlass::before,
+.viewportTV:is(.immersive,:fullscreen) .machine .terminalGlass::after,
+.viewportTV:is(.immersive,:fullscreen) .machine .tvPoster::after{display:none!important;content:none!important}
+.woodFade{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to top,transparent,#000 7%);mask-composite:intersect}
+.woodRig{position:relative;width:100%;aspect-ratio:1;transform:scale(var(--zoom,1));transition:transform .48s cubic-bezier(.2,.65,.25,1);transform-origin:44% 50%}
+.withGuide .woodRig{width:min(100cqw,100cqh)}
+@media(prefers-reduced-motion:reduce){.woodRig{transition:none}}
+/* Fullscreen transport strip keeps the exit affordance above, never over,
+   the embedded YouTube controls. */
+.viewportTV.immersive::before,
+.viewportTV:fullscreen::before{content:"";position:absolute;inset:0 0 auto;height:56px;background:linear-gradient(180deg,#17111f,#100d18);border-bottom:1px solid #ffffff18;z-index:15;pointer-events:none}
+@media(max-width:600px){.exitTV{left:10px;top:calc(env(safe-area-inset-top, 0px) + 5px);width:40px;height:40px}}

@@ -1,22 +1,16 @@
-import { env } from "cloudflare:workers";
+import { user } from "../../twitch-auth";
+import { env } from "../../../db/sqlite";
 export const dynamic = "force-dynamic";
 const json = (value: unknown, status = 200) =>
   Response.json(value, {
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
-import { steam, gog, details } from "./stores";
+import {searchGames} from "./search";
+import { details } from "./stores";
 import backup from "./stock.json";
 export async function GET(req: Request) {
-  const uid = req.headers.get("oai-authenticated-user-id");
-  if (
-    !uid ||
-    !(await env
-      .DB!.prepare("SELECT id FROM hub WHERE id=1 AND owner=?")
-      .bind(uid)
-      .first())
-  )
-    return json({ error: "Нет доступа" }, 403);
+  if (!(await user(req))) return json({ error: "Нет доступа" }, 403);
   const params = new URL(req.url).searchParams,
     id = params.get("id"),
     store = params.get("store"),
@@ -54,32 +48,13 @@ export async function GET(req: Request) {
         : json({ error: "Магазин не вернул карточку" }, 502);
     }
   }
-  if (!q || q.length < 2 || q.length > 120)
+  if (!q || q.length < 2 || q.length > 300)
     return json({ error: "Уточните название" }, 400);
-  const results = await Promise.allSettled([steam(q), gog(q)]);
-  const failed = results.flatMap((r, i) =>
-    r.status === "rejected" ? [i ? "GOG" : "Steam"] : [],
-  );
-  const items = results.flatMap((r) =>
-    r.status === "fulfilled" ? r.value : [],
-  );
   const { results: cached } = await env
     .DB!.prepare(
       "SELECT data FROM game_catalog WHERE instr(name,?)>0 ORDER BY updated DESC LIMIT 10",
     )
     .bind(q.toLowerCase())
     .all<{ data: string }>();
-  for (const entry of [...cached.map((r) => JSON.parse(r.data)), ...backup]) {
-    if (
-      entry.name.toLowerCase().includes(q.toLowerCase()) &&
-      !items.some((i) => i.store === entry.store && i.id === entry.id)
-    )
-      items.push({ ...entry, saved: true });
-  }
-  items.sort(
-    (a, b) =>
-      Number(b.name.toLowerCase() === q.toLowerCase()) -
-      Number(a.name.toLowerCase() === q.toLowerCase()),
-  );
-  return json({ items: items.slice(0, 14), failed });
+  return json(await searchGames(q,store,cached.map(c=>({...JSON.parse(c.data),saved:true}))));
 }

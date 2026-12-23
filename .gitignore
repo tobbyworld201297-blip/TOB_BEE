@@ -44,24 +44,20 @@ yarn-error.log*
 # OS metadata
 .DS_Store
 
-# Local archives and backups
+!.env.example
+
+# Local databases and snapshots
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+*.vault
 *.zip
 *.tar
 *.tar.gz
 *.bak
-
-# Runtime and generated files
-/.next/
-/dist/
-/.wrangler/
-/.sites-runtime/
-
-# Local databases
-*.sqlite
 *.sqlite3
 *.db
 *.db-wal
 *.db-shm
-
-# Logs
 *.log

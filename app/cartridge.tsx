@@ -19,20 +19,14 @@ import { Game, states } from "./data";
 
 // Extruded polygon in a 100 × 60 × 9 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
-const points = [
-  [0, 3],
-  [3, 0],
-  [97, 0],
-  [100, 3],
-  [100, 50],
-  [97, 50],
-  [97, 58],
-  [95, 60],
-  [5, 60],
-  [3, 58],
-  [3, 50],
-  [0, 50],
-];
+const points:number[][]=[]
+for(const [x,y,start] of [[5,5,180],[95,5,270],[95,50,0],[5,50,90]]){
+ for(let step=0;step<=6;step++){
+   const rad=(start+step*15)*Math.PI/180
+   points.push([x+5*Math.cos(rad),y+5*Math.sin(rad)])
+ }
+ if(start===0)points.push([92,55],[92,59],[91,60],[9,60],[8,59],[8,55])
+}
 const outline =
   "polygon(" +
   points.map(([x, y]) => x + "% " + (y / 60) * 100 + "%").join(",") +
@@ -81,15 +75,6 @@ export function last(g: Game) {
       .join(".") || "—"
   );
 }
-function screws() {
-  return (
-    <>
-      {[0, 1, 2, 3].map((n) => (
-        <i key={n} className={"screw screw" + n} />
-      ))}
-    </>
-  );
-}
 const finishes = [
   "#2fb7b1",
   "#ffb715",
@@ -110,15 +95,15 @@ function shellStyle(g: Game) {
     "--resin": Number(g.score)===10?"#ffbf2e": finishes[builtIn ? Number(builtIn[1]) : seed % finishes.length],
   } as CSSProperties;
 }
-export function Shell({ g, children }: { g: Game; children?: ReactNode }) {
+export function Shell({ g, children, recordings,badge }: {badge?:string; g: Game; children?: ReactNode; recordings?:number }) {
   const cover = g.cover.match(/^\/g([0-5])\.webp$/);
   return (
     <>
       {rim}
       <div className={"face front"+(Number(g.score)===10?" gold":"")+(g.chat?" holo":"")} style={{ clipPath: outline }}>
-        <div className="rail left" />{(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
-        <div className="rail right" />
-        <div className="grip" />
+        {(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
+        
+        
         <div className="inset">
           <img
             src={
@@ -129,14 +114,15 @@ export function Shell({ g, children }: { g: Game; children?: ReactNode }) {
             onError={(e) => (e.currentTarget.src = "/logo.webp")}
           />
         </div>
+        {recordings ? <span className="tapeCount"><Play fill="currentColor"/>{recordings}</span> : null}
         <div className="cartLabel">
           <strong
             style={{
               fontSize:
                 g.name.length > 42
-                  ? "2.45cqw"
+                  ? "3.05cqw"
                   : g.name.length > 24
-                    ? "3.05cqw"
+                    ? "3.45cqw"
                     : g.name.length > 17
                       ? "3.55cqw"
                       : "4.1cqw",
@@ -144,12 +130,12 @@ export function Shell({ g, children }: { g: Game; children?: ReactNode }) {
           >
             {g.name}
           </strong>
-          <span className={"state s" + g.status}>{states[g.status]}</span>
+          {!badge&&<span className={"state s" + g.status}>{states[g.status]}</span>}
         </div>
-        {screws()}
+        
       </div>
       <div className="face back" style={{ clipPath: outline }}>
-        {screws()}
+        
         {children}
       </div>
     </>
@@ -158,17 +144,25 @@ export function Shell({ g, children }: { g: Game; children?: ReactNode }) {
 export function Slot({
   g,
   onPick,
-  moving,
+  moving, recordings,badge,
 }: {
+  recordings?:number;badge?:string;
   g: Game;
   onPick: () => void;
   moving: boolean;
 }) {
+  const canvas=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{
+   let stop:(()=>void)|undefined,alive=true
+   const node=canvas.current!
+   import("./resin").then(({resin})=>{if(alive)stop=resin(node,points)}).catch(()=>{})
+   return ()=>{alive=false;stop?.()}
+  },[g.id,g.cover,g.score])
   return (
     <button
       className="slot"
       aria-label={g.name}
-      title={g.name + " · " + states[g.status]}
+      title={g.name + " · " + (badge||states[g.status])}
       onClick={onPick}
       onPointerLeave={(e) => e.currentTarget.removeAttribute("data-pointing")}
       onPointerMove={(e) => {
@@ -187,8 +181,9 @@ export function Slot({
     >
       <div className="bay" data-bay={g.id}>
         <div className="model" style={shellStyle(g)}>
-          <Shell g={g} />
+          <Shell g={g} recordings={recordings} badge={badge}/>
         </div>
+        <canvas ref={canvas} className="resin" width="558" height="366" aria-hidden="true"/>
       </div>
     </button>
   );
@@ -199,14 +194,14 @@ export function Viewer({
   motion,
   done,
   modify,
-  play,feature,
+  play,feature,pitch,
 }: {
   g: Game;
   admin: boolean;
   motion: boolean;
   done: () => void;
   modify: () => void;
-  play?:()=>void;feature?: () => void;
+  pitch?:string;play?:()=>void;feature?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     mesh = useRef<HTMLDivElement>(null);
@@ -286,8 +281,8 @@ export function Viewer({
             dy * (1 - fly) +
             pose.m42 * hover -
             arc * Math.min(75, innerHeight * 0.085);
-        const rx = 9 * (1 - fly) + 14 * arc + (pitch - 9) * hover,
-          ry = 180 * spin + angle * hover;
+        const rx = 14 * (1 - fly) + 12 * arc + (pitch - 14) * hover,
+          ry = 180 * spin - 4 * (1-fly) + (angle+4) * hover;
         return {
           transform:
             "translate3d(" +
@@ -313,7 +308,7 @@ export function Viewer({
       });
       animation?.cancel();
       animation = el.animate(frames, {
-        duration: motion ? (back ? Math.max(90, 405 * start) : 475) : 1,
+        duration: motion ? (back ? Math.max(90, 320 * start) : 390) : 1,
         fill: "both",
       });
       animation.onfinish = () => {
@@ -367,22 +362,21 @@ export function Viewer({
     >
       <div className="stage">
         <div ref={mesh} className="model flying" style={shellStyle(g)}>
-          <Shell g={g}>
+          <Shell g={g} badge={pitch}>
             <div className="paper" inert={!ready || shot >= 0}>
               <div className="paperTop">
                 <h2>{g.name}</h2>
                 <b>
-                  <Star fill="currentColor" />
-                  {g.score ? g.score + " / 10" : "—"}
+                  {pitch||<><Star fill="currentColor" />{g.score ? g.score + " / 10" : "—"}</>}
                 </b>
               </div>
               <div className="metrics">
-                {[
+                {(pitch?[["Релиз",g.year],["Жанр",g.genre]]:[
                   ["Релиз", g.year],
                   ["Время стримов", duration(g)],
                   ["Последний стрим", last(g)],
                   ["Статус", states[g.status]],
-                ].map(([label, v]) => (
+                ]).map(([label, v]) => (
                   <div key={label}>
                     {label}
                     <strong>{v || "—"}</strong>
@@ -390,13 +384,13 @@ export function Viewer({
                 ))}
               </div>
               <p>{g.description || "Описание пока не добавлено."}</p>
-              <div className="note">
+              {!pitch&&<div className="note">
                 <img src="/avatar.webp" alt="" />
                 <div>
                   <b>TOB_BEE</b>
                   <p>{g.note || "Комментария пока нет."}</p>
                 </div>
-              </div>
+              </div>}
               {!!pics.length && (
                 <div className="gallery">
                   {pics.map((url, i) => (

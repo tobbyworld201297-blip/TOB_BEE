@@ -49,5 +49,9 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm run install:ci
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
       - name: Build
         run: npm run build
+      - name: Test OAuth, roles, data migration and media
+        run: npm test
