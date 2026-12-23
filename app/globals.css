@@ -1768,3 +1768,23 @@ dialog:has(.ownerDesk){width:min(1060px,96vw);max-width:96vw;max-height:90dvh}
 .ownerGames button strong{flex:1;overflow-wrap:anywhere}
 .ownerGames svg{flex-shrink:0;color:var(--y)}
 @media(max-width:650px){.ownerDesk{grid-template-columns:1fr}.ownerNav{padding:16px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.ownerNav nav{display:flex;overflow-x:auto}.ownerNav nav button{white-space:nowrap}.ownerContent{padding:20px 16px}.ownerStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Backstage: use the same warm plum, amber and physical surfaces as the public studio. */
+dialog:has(.ownerDesk){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;background:#24172b}
+.inside:has(.ownerDesk){min-height:100%;padding:0}
+.ownerDesk{min-height:100dvh;grid-template-columns: minmax(0,1fr);grid-template-rows:auto 1fr;background:radial-gradient(ellipse at 85% 0,#82484c66,transparent 55%),#24172b}
+.ownerNav{padding:24px max(24px,calc((100vw - 1300px)/2));background:linear-gradient(120deg,#543342,#2c1c33);border:0;border-bottom:1px solid #ffc67a44;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px 28px}
+.ownerNav .twitchIdentity{justify-self:end;margin:0;padding-right:42px}
+.ownerNav nav{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:10px}
+.ownerNav nav button{border:1px solid #ffdeb438;background:#38243e;border-radius:28px;padding:10px 20px}
+.ownerNav nav button[aria-pressed=true]{background:var(--y);color:var(--ink)}
+.ownerNav form{grid-column:3;grid-row:1;margin-right:45px}
+.ownerContent{width:min(1300px,100%);margin:0 auto;padding:36px 24px 70px;background:none}
+.ownerStage{display:grid;grid-template-columns:1.6fr 1fr;gap:28px;margin:24px 0}
+.ownerBroadcast,.ownerCurrent{min-width:0;padding:28px;border-radius:26px;border:1px solid #ffc67a44;background:linear-gradient(145deg,#694251,#38243e 65%,#281b2b);box-shadow:inset 0 2px #ffcfac45,0 12px 30px #12051e88}
+.ownerBroadcast h3{font-size:clamp(24px,3vw,40px);margin:24px 0}
+.ownerCurrent .collection{display:block;width:min(100%,360px);margin:20px auto 36px}
+.ownerCurrent .slot{width:100%;--shelf:100%}
+.ownerCollection{margin-top:32px;padding-bottom:30px}
+.ownerTv{max-width:850px;margin:24px 0}
+@media(max-width:750px){.ownerNav{display:flex;flex-wrap:wrap;padding:16px}.ownerNav nav{order:3;flex-wrap:nowrap;overflow-x:auto;width:100%}.ownerNav form{margin:0}.ownerNav .twitchIdentity{padding-right:30px}.ownerStage{grid-template-columns:1fr}.ownerContent{padding:24px 16px}.ownerBroadcast,.ownerCurrent{padding:20px}}
