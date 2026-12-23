@@ -1,0 +1,6 @@
+ALTER TABLE ideas ADD COLUMN details TEXT NOT NULL DEFAULT '{}';
+CREATE TABLE developer_games (
+ id TEXT PRIMARY KEY, author TEXT NOT NULL, login TEXT NOT NULL, title TEXT NOT NULL,
+ details TEXT NOT NULL, platform TEXT NOT NULL, sealed TEXT NOT NULL,
+ created INTEGER NOT NULL, UNIQUE(author,title COLLATE NOCASE)
+);

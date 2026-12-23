@@ -1,0 +1,21 @@
+.tvUnit{container-type:inline-size}
+.withGuide .tvUnit,.videoLibrary .guide{background:none;border:none;padding:0;box-shadow:none;height:auto}
+.tvWide .videoLibrary{display:none}
+.tvBoard.tvWide .tvUnit,.tvDialog{width:min(97vw,900px,max(470px,86dvh))}
+.tvKeys .channelKey{display:flex;flex:1;gap:9px;padding:0 12px;min-width:0;height:40px;text-align:left;background:#261828;border:1px solid #ffffff25}
+.channelKey svg{flex:none;color:#ffc152;width:18px}
+.channelKey b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvCaption small,.stationPicker small{display:block;color:#dcc3cd;font-size:13px;margin-top:3px}
+.stationPicker{display:grid;gap:6px;max-height:300px;overflow:auto;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));background:#221424;border-radius:12px;margin:12px 0}
+.stationPicker button,.gameRail button,.allGames{display:flex;align-items:center;text-align:left;gap:8px;padding:6px;border-radius:8px;font-size:14px;min-width:0;border:1px solid #efcdab28;line-height:1.2}
+.stationPicker img,.gameRail img{width:48px;aspect-ratio:16/10;object-fit:cover;border-radius:4px;flex:none}
+.videoLibrary{min-width:0;display:flex;flex-direction:column;align-self:stretch}
+.gameRail{display:flex;gap:7px;overflow:auto;padding-bottom:8px;scrollbar-color:#ad7362 #201625;scrollbar-width:thin}
+.gameRail button{flex:none;max-width:230px;padding-right:10px}
+.gameRail b,.allGames b{margin-left:auto;color:#ffca73;font:600 14px monospace}
+.allGames{padding:9px 12px;margin:12px 0 8px}
+.guide .lastTape{padding:12px 4px 0;font-size:14px}
+:is(.gameRail,.stationPicker) button[aria-pressed=true],.allGames[aria-pressed=true]{background:#ffb71517;border-color:#ffb7159c}
+.gameRail{scroll-snap-type:x proximity}
+.gameRail button{scroll-snap-align:start}
+.gameRail button:hover,.allGames:hover,.stationPicker button:hover{background:#ffcf7314}

@@ -1,6 +1,8 @@
 "use client";
+import {Sky} from "./sky"
+import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
-import {channel,stations} from "./recordings"
+import {channel,stations,ownChannel,type Broadcast} from "./recordings"
 import {ArrowUp, Trophy, Tv, Play} from "lucide-react"
 import { GameLookup } from "./game-lookup";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import {
   Clock,
   Star,
   MessagesSquare,
-  PiggyBank,
+
   Sparkles,
   Gamepad2,
   ChartNoAxesColumn,
@@ -31,38 +33,19 @@ import { Viewer, Slot, duration, last } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
 type Game = Hub["games"][number];
-type HubAction =
-  | { action: "suggest"; name: string }
-  | { action: "like"; id: string }
-  | { action: "moderate"; id: string; approve?: boolean }
-  | { action: "vote"; id: string; choice: number }
-  | { action: "save"; rev: number; data: Hub };
 const start = {
-  ideas: [] as {
-    title: string;
-    id: string;
-    liked: number;
-    visible: number;
-    likes: number;
-  }[],
+  ideas: [] as Idea[],developers:[] as Submission[],
   admin: false,
   signed: false,
+  viewer: null as null | {login:string,display:string,avatar:string},
+  authReady: false,
   data: initial,
   counts: [0, 0, 0],
   mine: -1,
   rev: 0,
 };
-const blank: Game = {
-  name: "",
-  id: "",
-  cover: "",
-  genre: "",
-  status: 1,
-  note: "",
-  video: "",
-  hours: "",
-};
 export default function Home() {
+  const fromIdea=useRef("")
   const [tv,watch]=useState<Tune|null>(null),[shelf,setShelf]=useState(0);
   const [view, setView] = useState<Game | null>(null),
     [extra, advanced] = useState(false);
@@ -70,12 +53,13 @@ export default function Home() {
   const [state, set] = useState(start),
     [modal, show] = useState(""),
     [err, error] = useState(""),
+    [authNotice, setAuthNotice] = useState(""),
     [busy, wait] = useState(false),
     [filter, select] = useState(-1),
     [q, search] = useState(""),
     [game, edit] = useState(blank),
     [menu, toggle] = useState(false);
-  const { admin, signed, data: d, counts, mine, rev } = state,
+  const { admin, signed, viewer, authReady, data: d, counts, mine, rev } = state,
     { poll: p } = d,
     total = counts.reduce((a, b) => a + b, 0);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -85,7 +69,7 @@ export default function Home() {
     show(m);
     toggle(false);
   }
-  async function request(body?: HubAction) {
+  async function request(body?: Record<string,unknown>) {
     const n = ++seq.current;
     if (body) wait(true);
     try {
@@ -111,6 +95,7 @@ export default function Home() {
         open();
         location.hash = "ideas";
       }
+      if(body?.action==="developer"){open();window.scrollTo(0,0);setAuthNotice("Игра отправлена TOB_BEE. Заявка доступна в разделе для разработчиков.")}
       if (body?.action === "save") {
         open("admin");
         reset();
@@ -122,7 +107,7 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    // This effect intentionally hydrates the initial server-backed page state.
+    // Synchronize external browser/network state after the DOM has mounted.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     request();
   }, []);
@@ -138,7 +123,7 @@ export default function Home() {
       return () => clearInterval(t);
     }
   }, [modal, busy, view]);
-  const save = (data: Hub) => request({ action: "save", rev, data });
+  const save = (data: Hub) => request({ action: "save", rev, data,source:modal==="edit"?fromIdea.current:"" });
   const list = d.games.filter(
     (g) =>
       (filter === -1 || filter === g.status) &&
@@ -190,7 +175,8 @@ export default function Home() {
       </label>
     );
   }
-  function startEdit(g: Game) {
+  function startEdit(g: Game,source="") {
+    fromIdea.current=source;
     log(g.sessions || []);
     edit(g);
     open("edit");
@@ -203,27 +189,46 @@ export default function Home() {
     [randomId, pick] = useState("");
   useEffect(() => {
     function route() {
-      setView(null);
+      setAuthNotice("");open();setView(null);
       watch(null);go(location.hash.slice(1) || "catalog");
       toggle(false);
       window.scrollTo(0, 0);
     }
-    // Apply the current URL fragment once on mount; later changes use hashchange.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     route();
+    const url=new URL(location.href);
+    const authError=url.searchParams.get("auth_error");
+    // Synchronize external browser/network state after the DOM has mounted.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if(authError){setAuthNotice(authError);url.searchParams.delete("auth_error");history.replaceState(null,"",url.pathname+url.search+url.hash);}
     animate(
-      localStorage.motion
-        ? localStorage.motion === "on"
-        : !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      (()=>{try{if(localStorage.motion)return localStorage.motion==="on"}catch{}return !matchMedia("(prefers-reduced-motion: reduce)").matches})(),
     );
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
   const ideas = state.ideas || [];
   const current = d.games.find((g) => g.status === 0);
-  const broadcasts=stations(d.games,d.youtube)
+  const [feed,setFeed]=useState<{items:Broadcast[],updated:number,status:string}>({items:[],updated:0,status:"loading"})
+  useEffect(()=>{
+    if(!ownChannel(d.youtube))return
+    const ac=new AbortController()
+    async function sync(){
+      if(document.hidden)return
+      try{
+        const res=await fetch("/api/recordings",{signal:ac.signal})
+        if(!res.ok)throw Error()
+        const next=await res.json() as typeof feed
+        if(Array.isArray(next.items))setFeed(next)
+      }catch{if(!ac.signal.aborted)setFeed(old=>({...old,status:"offline"}))}
+    }
+    sync()
+    const timer=setInterval(sync,1800000)
+    return ()=>{ac.abort();clearInterval(timer)}
+  },[d.youtube])
+  const broadcasts=stations(d.games,d.youtube,feed.items)
   const recorded=broadcasts.filter(x=>x.tapes.length)
-  const minutesPlayed=d.games.reduce((a,g)=>a+Math.round(Number(g.hours||0)*60)+(g.sessions||[]).reduce((n,r)=>n+r.minutes,0),0)
+  const tapeTotal=recorded.reduce((n,r)=>n+r.tapes.length,0)
+  
   function getYears(g: Game) {
     return [
       g.streamYear,
@@ -245,8 +250,8 @@ export default function Home() {
     const g = games.find((g) => g.id === randomId);
     if (slot && g) {
       slot.scrollIntoView({ block: "center", behavior: "instant" });
-      // Open the selected game after the corresponding card is present in the DOM.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      // The matching card is now in the DOM, so open its detail view.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Synchronize external browser/network state after the DOM has mounted.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
       setView(g);
     }
     pick("");
@@ -276,7 +281,7 @@ export default function Home() {
         }
       >
         {arr.map((g) => (
-          <Slot key={g.id} g={g} moving={motion} onPick={() => setView(g)} />
+          <Slot key={g.id} recordings={recorded.find(r=>r.game?.id===g.id)?.tapes.length} g={g} moving={motion} onPick={() => setView(g)} />
         ))}
       </div>
     );
@@ -297,11 +302,11 @@ export default function Home() {
   );
   const login = (
     <a
-      className="btn yellow"
+      className="btn twitchLogin"
       target="_top"
-      href={"/signin-with-chatgpt?return_to=/%23" + encodeURIComponent(page)}
+      href={"/api/auth/twitch?return_to=/%23" + encodeURIComponent(page)}
     >
-      Войти через ChatGPT
+      Войти через Twitch
     </a>
   );
  const ballot=(            <article>
@@ -335,27 +340,32 @@ export default function Home() {
                 })}
                 {!signed && p.open && (
                   <a
-                    className="btn yellow"
+                    className="btn twitchLogin"
                     target="_top"
-                    href="/signin-with-chatgpt?return_to=/%23vote"
+                    href="/api/auth/twitch?return_to=/%23vote"
                   >
-                    Войти для голосования
+                    Войти через Twitch
                   </a>
                 )}
               </div>
             </article>);
-  const catalog = !["ideas", "vote", "social", "archive"].includes(page);
+  const community={admin,signed,busy,request,edit:startEdit,login,motion};
+  const catalog = !["developers","ideas", "vote", "social", "archive"].includes(page);
   const links = [
-    ["catalog", "Коллекция", <Gamepad2 key="catalog-icon" />],
-    ["vote", "Выбор чата", <MessagesSquare key="vote-icon" />],
-    ["archive", "Эфиры", <Radio key="archive-icon" />],
-    ["social", "Обо мне", <UserRound key="social-icon" />],
+    ["catalog", "Коллекция", <Gamepad2 key="catalog" />],
+
+    ["archive", "Эфиры", <Radio key="archive" />],
+    ["ideas","Предложения",<MessagesSquare key="ideas"/>],
+    ["vote","Опрос",<ChartNoAxesColumn key="vote"/>],
+    ["developers","Разработчикам",<Layers key="developers"/>],
+    ["social", "Обо мне", <UserRound key="social" />],
   ] as const;
   const archive = d.games
     .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
     <div className={motion ? "moving" : "quiet"}>
+      <Sky motion={motion}/>
       <header>
         <div className="wrap bar">
           {brand}
@@ -365,7 +375,7 @@ export default function Home() {
                 key={id}
                 href={"#" + id}
                 className={
-                  page === id || (page === "ideas" && id === "vote") ? "on" : ""
+                  page === id ? "on" : ""
                 }
                 onClick={() => {
                   toggle(false);
@@ -385,7 +395,7 @@ export default function Home() {
               aria-pressed={motion}
               className="fx"
               onClick={() => {
-                localStorage.motion = motion ? "off" : "on";
+                try { localStorage.motion = motion ? "off" : "on"; } catch {}
                 animate(!motion);
               }}
             >
@@ -398,17 +408,18 @@ export default function Home() {
               </button>
             ) : signed ? (
               <button className="btn cabinet" onClick={() => open("user")}>
-                <UserRound />
-                Профиль
+                {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<UserRound />}
+                {viewer?.display||"Профиль"}
               </button>
             ) : (
               <a
-                className="btn cabinet"
+                className="btn cabinet twitchLogin"
+                title={authReady?"Войти через Twitch":"Вход через Twitch настраивается"}
                 target="_top"
-                href="/signin-with-chatgpt?return_to=/"
+                href={"/api/auth/twitch?return_to=/%23"+encodeURIComponent(page)}
               >
                 <UserRound />
-                Войти
+                Twitch
               </a>
             )}
             <button
@@ -422,12 +433,13 @@ export default function Home() {
         </div>
       </header>
       <main className="wrap" key={page}>
-        {d.announcement && (
+        {page==="archive" && d.announcement && (
           <aside>
             <Radio />
             {d.announcement}
           </aside>
         )}
+        {authNotice && <aside role="alert">{authNotice}<button className="btn" onClick={()=>setAuthNotice("")}>Закрыть</button></aside>}
         {err && !modal && <p role="alert">{err}</p>}
         {catalog && (
           <>
@@ -441,32 +453,9 @@ export default function Home() {
                 <h1>
                   TOB<span>_</span>BEE
                 </h1>
-                <p>{d.bio}</p>
-                <div className="row">
-                  {d.live && d.channel ? (
-                    <a
-                      className="btn yellow"
-                      href={d.channel}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <Radio />
-                      Смотреть стрим
-                    </a>
-                  ) : (
-                    propose
-                  )}
-                  <a className="btn" href="#vote">
-                    <ChartNoAxesColumn />
-                    Голосование
-                  </a>
-                </div>
+                {d.live&&d.channel&&<a className="btn yellow" href={d.channel} target="_blank" rel="noreferrer"><Radio/>Смотреть стрим</a>}
               </div>
             </section>
-            <section className="lounge">
- <TV stations={broadcasts} current={current?.name} watch={watch}/>
- <div className="ballot"><div className="boxTop"><strong><MessagesSquare/> Выбор чата</strong><a href="#ideas">Предложения ↗</a></div>{ballot}</div>
- </section>
  <section className="library">
               <div className="heading">
                 <h2>
@@ -517,7 +506,7 @@ export default function Home() {
                   </button>
                 </div>
               </div>
-<div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{reset();setShelf(i)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
+<div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{setShelf(i);more(12)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
               {extra && (
                 <div className="filters ext">
                   <label>
@@ -577,18 +566,15 @@ export default function Home() {
           </>
         )}
         {page === "archive" && (
-          <section className="panel">
-            <h2>
-              <History />
-              Эфиры
-            </h2>
-<h3>Записи по играм</h3>
- {recorded.map(r=><details key={r.game?.id||r.name}><summary>{r.name} · {r.tapes.length}</summary>{r.tapes.map((t,i)=><button className="item episode" key={i} onClick={()=>watch({name:r.name,index:i})}>{t.title}<Play/></button>)}</details>)}
- <h3>Журнал эфиров</h3>
+          <section className="airArchive">
+            <h2>Записи эфиров</h2>
+            <TV stations={broadcasts} current={current?.name} archive blocked={!!tv}/>
+            {admin&&<details className="journalToggle"><summary>Журнал эфиров</summary><div className="panel journal">
+            <h3><History/> Журнал эфиров</h3>
              {archive.map(({ g, date, minutes,video }, i) => (
               <div className="item" key={i}>
                 <strong>{g.name}</strong>
- {video&&<button className="btn" onClick={()=>watch({name:g.name,index:Math.max(0,broadcasts.find(r=>r.game?.id===g.id)!.tapes.findIndex(t=>t.url===video))})}><Play/>Смотреть</button>}
+ {video&&<button className="btn" onClick={()=>watch({name:g.name,id:g.id,index:Math.max(0,broadcasts.find(r=>r.game?.id===g.id)!.tapes.findIndex(t=>t.url===video))})}><Play/>Смотреть</button>}
                 <span>
                   {date.split("-").reverse().join(".")} ·{" "}
                   {duration({ ...g, hours: "", sessions: [{ date, minutes }] })}
@@ -601,101 +587,11 @@ export default function Home() {
                 Управление играми
               </button>
             )}
+            </div></details>}
           </section>
         )}
-        {(page === "ideas" || page === "vote") && (
-          <div className="tabs">
-            <a
-              className={"btn " + (page === "vote" ? "yellow" : "")}
-              href="#vote"
-            >
-              Голосование
-            </a>
-            <a
-              className={"btn " + (page === "ideas" ? "yellow" : "")}
-              href="#ideas"
-            >
-              Предложения
-            </a>
-          </div>
-        )}
-        {page === "ideas" && (
-          <section className="panel">
-            <h2>
-              <PiggyBank />
-              Предложения чата
-            </h2>
-            <p>
-              Предложи игру для стрима или поддержи чужой выбор. После проверки
-              автором заявка появится в общем списке.
-            </p>
-            {propose}
-            {!ideas.length && (
-              <p>Пока нет предложений. Какую игру запустим первой?</p>
-            )}
-            {ideas.map((i) => (
-              <div className="idea" key={i.id}>
-                <strong>{i.title}</strong>
-                <div className="row">
-                  {i.visible ? (
-                    <button
-                      className="btn"
-                      aria-label={
-                        (i.liked ? "Уже поддержано" : "Поддержать игру") +
-                        " · " +
-                        i.likes
-                      }
-                      disabled={busy || !!i.liked}
-                      onClick={() =>
-                        signed
-                          ? request({ action: "like", id: i.id })
-                          : open("suggest")
-                      }
-                    >
-                      <Heart fill={i.liked ? "pink" : "transparent"} />
-                      {i.likes}
-                    </button>
-                  ) : (
-                    <small>На проверке</small>
-                  )}
-                  {admin && (
-                    <>
-                      {!i.visible && (
-                        <button
-                          className="btn"
-                          onClick={() =>
-                            request({
-                              action: "moderate",
-                              id: i.id,
-                              approve: true,
-                            })
-                          }
-                        >
-                          Одобрить
-                        </button>
-                      )}
-                      <button
-                        className="btn"
-                        onClick={() => startEdit({ ...blank, name: i.title })}
-                      >
-                        В каталог
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() => {
-                          if (confirm("Убрать предложение?"))
-                            request({ action: "moderate", id: i.id });
-                        }}
-                      >
-                        Убрать
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
+        {page==="ideas"&&<Ideas {...community} items={ideas} propose={propose}/>}
+        {page==="developers"&&<Developers {...community} items={state.developers}/>}
         {page === "social" && (
           <section className="panel">
             <h2>
@@ -728,21 +624,15 @@ export default function Home() {
 {ballot}
           </section>
         )}
-<footer>
- <div className="totals">
- <span><Gamepad2/><b>{d.games.length}</b> в коллекции</span>
- <span><Trophy/><b>{d.games.filter(g=>g.status===2).length}</b> пройдено</span>
- <a href="#archive"><Tv/><b>{recorded.reduce((n,r)=>n+r.tapes.length,0)}</b> записей</a>
- {minutesPlayed>0&&<span><Clock/><b>{Math.floor(minutesPlayed/60)} ч {minutesPlayed%60} мин</b> в эфире</span>}
- </div>
+{page!=="archive"&&<footer className="beeFooter">
  <button className="btn" onClick={()=>window.scrollTo({top:0,behavior:motion?'smooth':'instant'})}>Наверх <ArrowUp/></button>
- </footer>
+ </footer>}
  </main>
- {tv&&<TV stations={broadcasts} start={tv} current={current?.name} watch={watch} close={()=>watch(null)}/>}
+ {tv&&<TV stations={broadcasts} start={tv} current={current?.name} close={()=>watch(null)}/>}
        {view && (
         <Viewer
           g={view}
-          play={recorded.some(r=>r.game?.id===view.id)?()=>{setView(null);watch({name:view.name,index:0})}:undefined}
+          play={recorded.some(r=>r.game?.id===view.id)?()=>{setView(null);watch({name:view.name,id:view.id,index:0})}:undefined}
           motion={motion}
           admin={admin}
           done={() => setView(null)}
@@ -780,29 +670,7 @@ export default function Home() {
           {modal === "suggest" && (
             <>
               <h2>Предложить игру</h2>
-              {signed ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    request({
-                      action: "suggest",
-                      name: String(new FormData(e.currentTarget).get("name") ?? ""),
-                    });
-                  }}
-                >
-                  {field("Название игры", "name", "", true)}
-                  <p>
-                    {admin
-                      ? "Игра сразу появится в списке предложений."
-                      : "Заявка будет отправлена на проверку."}
-                  </p>
-                  <button disabled={busy} className="btn yellow">
-                    Отправить
-                  </button>
-                </form>
-              ) : (
-                login
-              )}
+              {signed?<Pitch busy={busy} request={request} dev={false}/>:login}
             </>
           )}
           {modal === "about" && (
@@ -815,28 +683,30 @@ export default function Home() {
           )}
           {modal === "user" && (
             <>
-              <h2>Профиль</h2>
+              <h2>Профиль</h2>{viewer&&<div className="twitchIdentity">{viewer.avatar&&<img className="twitchAvatar" src={viewer.avatar} alt=""/>}<strong>{viewer.display}</strong><small>@{viewer.login}</small></div>}
               <p>
                 {mine >= 0
                   ? "Ваш выбор — " + p.options[mine]
                   : "Вы ещё не голосовали в текущем опросе."}
               </p>
-              <a href="/signout-with-chatgpt" target="_top">
-                Выйти
-              </a>
+              <form method="post" action="/api/auth/twitch/logout" target="_top"><button className="btn" type="submit">Выйти</button></form>
             </>
           )}
           {admin && modal === "admin" && (
             <>
-              <h2>Кабинет</h2>
+              <h2>Кабинет</h2>{viewer&&<div className="twitchIdentity">{viewer.avatar&&<img className="twitchAvatar" src={viewer.avatar} alt=""/>}<strong>{viewer.display}</strong><small>Владелец</small></div>}<form method="post" action="/api/auth/twitch/logout" target="_top"><button className="btn" type="submit">Выйти из Twitch</button></form>
               <button className="btn full" onClick={() => open("profile")}>
                 <Settings2 />
                 Профиль и эфир
               </button>
+              <a href="#developers" className="btn full" onClick={()=>open()}>Заявки разработчиков · {state.developers.length}</a>
               <a href="#ideas" className="btn full" onClick={() => open()}>
                 Предложения · На проверке{" "}
                 {ideas.filter((i) => !i.visible).length}
               </a>
+              <h3>BEE TV</h3>
+              <p>{!ownChannel(d.youtube)?"Подключён другой канал. Доступны записи из карточек.":feed.status==="ok"?"YouTube · Последняя проверка "+new Date(feed.updated).toLocaleString("ru-RU"):feed.status==="manual"?"Для автообновления добавь YOUTUBE_API_KEY в .env на сервере.":feed.status==="loading"?"Проверяем канал…":"YouTube временно недоступен. Сохранённая подборка доступна."}</p>
+              <a className="btn full" href="#archive" onClick={()=>open()}><Tv/>Видеотека · {tapeTotal}</a>
               <h3>Голосование</h3>
               <p>
                 {p.question} · Голосов — {total}

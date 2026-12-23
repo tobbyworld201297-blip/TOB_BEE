@@ -51,3 +51,5 @@ jobs:
         run: npm run install:ci
       - name: Build
         run: npm run build
+      - name: Test OAuth, roles, data migration and media
+        run: npm test

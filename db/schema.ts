@@ -25,6 +25,7 @@ export const ideas = sqliteTable("ideas", {
   key: text().notNull().unique(),
   author: text().notNull(),
   visible: integer().notNull(),
+  details: text().notNull().default("{}"),
 });
 export const likes = sqliteTable(
   "likes",
@@ -42,3 +43,23 @@ export const gameCatalog = sqliteTable("game_catalog", {
   data: text().notNull(),
   updated: integer().notNull(),
 });
+export const twitchSessions = sqliteTable("twitch_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  login: text().notNull(),
+  display: text().notNull(),
+  avatar: text().notNull(),
+  expires: integer().notNull(),
+  providerToken: text("provider_token").notNull().default(""),
+  validated: integer().notNull().default(0),
+});
+export const twitchChallenges = sqliteTable("twitch_challenges", {
+  stateHash: text("state_hash").primaryKey(),
+  returnTo: text("return_to").notNull(),
+  expires: integer().notNull(),
+});
+export const developerGames=sqliteTable("developer_games",{
+ id:text().primaryKey(),author:text().notNull(),login:text().notNull(),
+ title:text().notNull(),details:text().notNull(),platform:text().notNull(),
+ sealed:text().notNull(),created:integer().notNull()
+})
