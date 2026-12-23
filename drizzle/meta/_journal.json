@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798009208741,
+      "tag": "0000_dusty_wolfsbane",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798009975766,
+      "tag": "0001_soft_reavers",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798013729869,
+      "tag": "0002_free_karnak",
+      "breakpoints": true
+    }
+  ]
+}

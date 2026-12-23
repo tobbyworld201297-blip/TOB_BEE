@@ -1,0 +1,471 @@
+"use client";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  ReactNode,
+  CSSProperties,
+} from "react";
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  SquarePen,
+  Star,
+  Play,
+} from "lucide-react";
+import { Game, states } from "./data";
+
+// Extruded polygon in a 100 × 60 × 9 object space. Its rim follows each
+// segment of the notched outline; the seam runs around the whole body.
+const points = [
+  [0, 3],
+  [3, 0],
+  [97, 0],
+  [100, 3],
+  [100, 50],
+  [97, 50],
+  [97, 58],
+  [95, 60],
+  [5, 60],
+  [3, 58],
+  [3, 50],
+  [0, 50],
+];
+const outline =
+  "polygon(" +
+  points.map(([x, y]) => x + "% " + (y / 60) * 100 + "%").join(",") +
+  ")";
+const rim = points.map(([x, y], i) => {
+  const [nx, ny] = points[(i + 1) % points.length],
+    dx = nx - x,
+    dy = ny - y;
+  const a = Math.atan2(dy, dx);
+  return (
+    <i
+      className={"edge edge" + i}
+      key={i}
+      style={{
+        width: Math.hypot(dx, dy) + 0.12 + "%",
+        left: x + "%",
+        top: (y / 60) * 100 + "%",
+        transform: "translateZ(-4.5cqw) rotateZ(" + a + "rad) rotateX(90deg)",
+        filter:
+          "brightness(" + (1 + 0.25 * Math.cos(a) - 0.12 * Math.sin(a)) + ")",
+      }}
+    />
+  );
+});
+export function duration(g: Game) {
+  const min =
+    Math.round(Number(g.hours || 0) * 60) +
+    (g.sessions || []).reduce((a, s) => a + s.minutes, 0);
+  return min
+    ? [
+        Math.floor(min / 60) ? Math.floor(min / 60) + " ч" : "",
+        min % 60 ? (min % 60) + " мин" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : "—";
+}
+export function last(g: Game) {
+  return (
+    (g.sessions || [])
+      .map((s) => s.date)
+      .sort()
+      .pop()
+      ?.split("-")
+      .reverse()
+      .join(".") || "—"
+  );
+}
+function screws() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((n) => (
+        <i key={n} className={"screw screw" + n} />
+      ))}
+    </>
+  );
+}
+const finishes = [
+  "#2fb7b1",
+  "#ffb715",
+  "#9566db",
+  "#ec5344",
+  "#5596e5",
+  "#80bf57",
+  "#ed729d",
+  "#f78335",
+];
+function shellStyle(g: Game) {
+  const builtIn = /^\/g([0-5])\.webp$/.exec(g.cover);
+  const seed = Array.from(g.id).reduce(
+    (n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0,
+    0,
+  );
+  return {
+    "--resin": Number(g.score)===10?"#ffbf2e": finishes[builtIn ? Number(builtIn[1]) : seed % finishes.length],
+  } as CSSProperties;
+}
+export function Shell({ g, children }: { g: Game; children?: ReactNode }) {
+  const cover = g.cover.match(/^\/g([0-5])\.webp$/);
+  return (
+    <>
+      {rim}
+      <div className={"face front"+(Number(g.score)===10?" gold":"")+(g.chat?" holo":"")} style={{ clipPath: outline }}>
+        <div className="rail left" />{(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
+        <div className="rail right" />
+        <div className="grip" />
+        <div className="inset">
+          <img
+            src={
+              cover ? "/art/" + cover[1] + "-0.jpg" : g.cover || "/logo.webp"
+            }
+            alt=""
+            draggable={false}
+            onError={(e) => (e.currentTarget.src = "/logo.webp")}
+          />
+        </div>
+        <div className="cartLabel">
+          <strong
+            style={{
+              fontSize:
+                g.name.length > 42
+                  ? "2.45cqw"
+                  : g.name.length > 24
+                    ? "3.05cqw"
+                    : g.name.length > 17
+                      ? "3.55cqw"
+                      : "4.1cqw",
+            }}
+          >
+            {g.name}
+          </strong>
+          <span className={"state s" + g.status}>{states[g.status]}</span>
+        </div>
+        {screws()}
+      </div>
+      <div className="face back" style={{ clipPath: outline }}>
+        {screws()}
+        {children}
+      </div>
+    </>
+  );
+}
+export function Slot({
+  g,
+  onPick,
+  moving,
+}: {
+  g: Game;
+  onPick: () => void;
+  moving: boolean;
+}) {
+  return (
+    <button
+      className="slot"
+      aria-label={g.name}
+      title={g.name + " · " + states[g.status]}
+      onClick={onPick}
+      onPointerLeave={(e) => e.currentTarget.removeAttribute("data-pointing")}
+      onPointerMove={(e) => {
+        if (!moving || e.pointerType === "touch") return;
+        e.currentTarget.dataset.pointing = "true";
+        const b = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty(
+          "--tiltX",
+          (0.5 - (e.clientY - b.top) / b.height) * 14 + 7 + "deg",
+        );
+        e.currentTarget.style.setProperty(
+          "--tiltY",
+          ((e.clientX - b.left) / b.width - 0.5) * 18 + "deg",
+        );
+      }}
+    >
+      <div className="bay" data-bay={g.id}>
+        <div className="model" style={shellStyle(g)}>
+          <Shell g={g} />
+        </div>
+      </div>
+    </button>
+  );
+}
+export function Viewer({
+  g,
+  admin,
+  motion,
+  done,
+  modify,
+  play,feature,
+}: {
+  g: Game;
+  admin: boolean;
+  motion: boolean;
+  done: () => void;
+  modify: () => void;
+  play?:()=>void;feature?: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null),
+    mesh = useRef<HTMLDivElement>(null);
+  const [expand, read] = useState(false),
+    [shot, see] = useState(-1),
+    [ready, settle] = useState(false);
+  const [closing, land] = useState(false);
+  const after = useRef<null | (() => void)>(null);
+  const returnFlight = useRef<() => void>(() => {});
+  function close(cb?: () => void) {
+    if (shot >= 0) {
+      see(-1);
+      return;
+    }
+    if (closing) return;
+    after.current = cb || null;
+    read(false);
+    settle(false);
+    land(true);
+  }
+  useLayoutEffect(() => {
+    const dlg = dialog.current!,
+      el = mesh.current!,
+      stage = el.parentElement!;
+    const bay = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-bay]"),
+    ).find((b) => b.dataset.bay === g.id);
+    if (!bay) {
+      done();
+      return;
+    }
+    const old = bay.firstElementChild as HTMLElement;
+    const slot = bay.closest("button")!;
+    const pose = new DOMMatrix(getComputedStyle(old).transform);
+    const pitch =
+      (Math.asin(Math.max(-1, Math.min(1, pose.m23))) * 180) / Math.PI;
+    const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
+    old.style.visibility = "hidden";
+    slot.removeAttribute("data-pointing");
+    dlg.showModal();
+    let animation: Animation | undefined,
+      disposed = false,
+      returning = false;
+    const rest = "perspective(310cqw) rotateY(180deg)";
+    el.style.transform = rest;
+    function finish() {
+      if (disposed) return;
+      old.style.visibility = "";
+      dlg.close();
+      (after.current || done)();
+    }
+    function run(back: boolean) {
+      const progress = animation?.effect?.getComputedTiming().progress ?? 1;
+      const start = back ? Math.max(0, Math.min(1, progress)) : 0;
+      const from = bay!.getBoundingClientRect(),
+        to = stage.getBoundingClientRect();
+      if (back && (!motion || !from.width || start < 0.015)) {
+        finish();
+        return;
+      }
+      const dx = from.x + from.width / 2 - to.x - to.width / 2,
+        dy = from.y + from.height / 2 - to.y - to.height / 2;
+      const ease = (v: number) => v * v * (3 - 2 * v);
+      const frames = Array.from({ length: 61 }, (_, i) => {
+        const t = i / 60,
+          u = back ? start * (1 - t) : t;
+        const fly = ease(Math.min(1, u * 1.25)),
+          spin = ease(Math.max(0, (u - 0.16) / 0.84));
+        const arc = Math.sin(Math.PI * u),
+          s = (from.width / to.width) * (1 - fly) + fly,
+          k = s * (1 + 0.09 * arc);
+        const hover = back
+          ? (1 - ease(t)) * (1 - ease(Math.min(1, start * 1.25)))
+          : 1 - fly;
+        const x = dx * (1 - fly),
+          y =
+            dy * (1 - fly) +
+            pose.m42 * hover -
+            arc * Math.min(75, innerHeight * 0.085);
+        const rx = 9 * (1 - fly) + 14 * arc + (pitch - 9) * hover,
+          ry = 180 * spin + angle * hover;
+        return {
+          transform:
+            "translate3d(" +
+            x +
+            "px," +
+            y +
+            "px,0) perspective(" +
+            to.width * 3.1 * s +
+            "px) scale3d(" +
+            k +
+            "," +
+            k +
+            "," +
+            k +
+            ") rotateZ(" +
+            -6 * arc +
+            "deg) rotateX(" +
+            rx +
+            "deg) rotateY(" +
+            ry +
+            "deg)",
+        };
+      });
+      animation?.cancel();
+      animation = el.animate(frames, {
+        duration: motion ? (back ? Math.max(90, 405 * start) : 475) : 1,
+        fill: "both",
+      });
+      animation.onfinish = () => {
+        if (disposed || back !== returning) return;
+        if (back) finish();
+        else settle(true);
+      };
+    }
+    run(false);
+    const raf = requestAnimationFrame(() => {
+      if (!returning) dlg.style.setProperty("--fade", "1");
+    });
+    returnFlight.current = () => {
+      if (returning) return;
+      returning = true;
+      dlg.style.setProperty("--fade", "0");
+      run(true);
+    };
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      animation?.cancel();
+      old.style.visibility = "";
+      dlg.close();
+    };
+  }, []);
+  // The expanded mobile label must collapse before measuring the landing point.
+  useLayoutEffect(() => {
+    if (closing) returnFlight.current();
+  }, [closing]);
+  const pics = g.shots || [];
+  const slide = (n: number) => see((shot + n + pics.length) % pics.length);
+  return (
+    <dialog
+      className={"theater" + (expand ? " reading" : "")}
+      aria-label={g.name}
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+      onKeyDown={(e) => {
+        if (shot >= 0) {
+          if (e.key === "ArrowRight") slide(1);
+          if (e.key === "ArrowLeft") slide(-1);
+        }
+      }}
+    >
+      <div className="stage">
+        <div ref={mesh} className="model flying" style={shellStyle(g)}>
+          <Shell g={g}>
+            <div className="paper" inert={!ready || shot >= 0}>
+              <div className="paperTop">
+                <h2>{g.name}</h2>
+                <b>
+                  <Star fill="currentColor" />
+                  {g.score ? g.score + " / 10" : "—"}
+                </b>
+              </div>
+              <div className="metrics">
+                {[
+                  ["Релиз", g.year],
+                  ["Время стримов", duration(g)],
+                  ["Последний стрим", last(g)],
+                  ["Статус", states[g.status]],
+                ].map(([label, v]) => (
+                  <div key={label}>
+                    {label}
+                    <strong>{v || "—"}</strong>
+                  </div>
+                ))}
+              </div>
+              <p>{g.description || "Описание пока не добавлено."}</p>
+              <div className="note">
+                <img src="/avatar.webp" alt="" />
+                <div>
+                  <b>TOB_BEE</b>
+                  <p>{g.note || "Комментария пока нет."}</p>
+                </div>
+              </div>
+              {!!pics.length && (
+                <div className="gallery">
+                  {pics.map((url, i) => (
+                    <button
+                      key={i}
+                      onClick={() => see(i)}
+                      aria-label={"Скриншот " + (i + 1)}
+                    >
+                      <img alt="" src={url} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="viewerButtons" hidden={!ready || shot >= 0}>
+                {play&&<button className="btn yellow" onClick={()=>close(play)}><Play/>Смотреть на BEE TV</button>}
+                {admin && (
+                  <button className="btn" onClick={() => close(modify)}>
+                    <SquarePen />
+                    Изменить
+                  </button>
+                )}
+                {admin && feature && (
+                  <button className="btn" onClick={() => close(feature)}>
+                    Играю сейчас
+                  </button>
+                )}
+              </div>
+              {(g.mode || g.genre) && (
+                <div className="tagline">
+                  {[g.genre, g.mode].filter(Boolean).join(" · ")}
+                </div>
+              )}
+            </div>
+          </Shell>
+        </div>
+      </div>
+      <button
+        className="btn expand"
+        hidden={!ready || shot >= 0}
+        onClick={() => read(!expand)}
+      >
+        {expand ? "К картриджу" : "Развернуть этикетку"}
+      </button>
+      {shot >= 0 && (
+        <div className="lightbox" onClick={() => see(-1)}>
+          <button
+            aria-label="Предыдущий"
+            onClick={(e) => {
+              e.stopPropagation();
+              slide(-1);
+            }}
+          >
+            <ChevronLeft />
+          </button>
+          <img src={pics[shot]} alt={"Скриншот " + (shot + 1)} />
+          <button
+            aria-label="Следующий"
+            onClick={(e) => {
+              e.stopPropagation();
+              slide(1);
+            }}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+      <button className="exit" aria-label="Закрыть" onClick={() => close()}>
+        <X />
+      </button>
+    </dialog>
+  );
+}

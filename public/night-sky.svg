@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="480" viewBox="0 0 740 480">
+<defs>
+<path id="glint" d="M6 0h3v5h2v1h4v3h-4v1H9v5H6v-5H4V9H0V6h4V5h2Z"/>
+<pattern id="dots" width="58" height="58" patternUnits="userSpaceOnUse"><path fill="#fabcff" opacity=".09" d="M0 0h2v2H0zM29 29h2v2h-2z"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#dots)"/>
+<g fill="#ffae41" opacity=".53"><use href="#glint" x="42" y="156"/><use href="#glint" x="553" y="350"/><path d="M71 145h4v4h-4zM379 252h4v4h-4zM666 65h4v4h-4zM516 390h3v3h-3zM145 419h3v3h-3z"/></g>
+<g fill="#efa3db" opacity=".33"><use href="#glint" transform="translate(234 335) scale(.7)"/><use href="#glint" transform="translate(468 69) scale(.65)"/><path d="M662 216h5v5h-5zM77 371h3v3h-3zM320 84h4v4h-4zM204 122h3v3h-3zM494 196h3v3h-3z"/></g></svg>

@@ -1,0 +1,114 @@
+[
+  {
+    "name": "ARC Raiders",
+    "id": "1808500",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/04baafaf64a5aa5f46ecda5d71889a4848dc0628/header.jpg?t=1796894673",
+    "description": "Вылазки на поверхность Земли, где за добычей охотятся и другие рейдеры, и машины ARC. Главное — успеть вернуться с находками в Сперанцу.",
+    "genre": "Экстракшн-шутер",
+    "year": "2025",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/1763664f3ea80080867eafa751685b7feec950c8/ss_1763664f3ea80080867eafa751685b7feec950c8.600x338.jpg?t=1796894673",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/5188aa2b07920afe9753409ea9fe3d1324cfc294/ss_5188aa2b07920afe9753409ea9fe3d1324cfc294.600x338.jpg?t=1796894673",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1808500/155fc161a45949e61f41e473282f9ed7ec221efe/ss_155fc161a45949e61f41e473282f9ed7ec221efe.600x338.jpg?t=1796894673"
+    ]
+  },
+  {
+    "name": "Cyberpunk 2077",
+    "id": "1091500",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/e9047d8ec47ae3d94bb8b464fb0fc9e9972b4ac7/header.jpg?t=1794474878",
+    "description": "В Найт-Сити наёмник Ви ищет способ выжить после неудачного ограбления. В голове поселился цифровой призрак Джонни Сильверхенда.",
+    "genre": "Action RPG",
+    "year": "2020",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/ss_2f649b68d579bf87011487d29bc4ccbfdd97d34f.600x338.jpg?t=1794474878",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/900f9bda156599fcd235f08ffb64667f9baa1afe/ss_900f9bda156599fcd235f08ffb64667f9baa1afe.600x338.jpg?t=1794474878",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/f678ed77c2fe7060ac9c64e32e1472e3ec3ab7dc/ss_f678ed77c2fe7060ac9c64e32e1472e3ec3ab7dc.600x338.jpg?t=1794474878"
+    ]
+  },
+  {
+    "name": "Elden Ring",
+    "id": "1245620",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg?t=1790290043",
+    "description": "Путешествие по Междуземью в поисках осколков Кольца Элден. Путь к Древу Эрд проходит через древние крепости, подземелья и битвы с полубогами.",
+    "genre": "Soulslike",
+    "year": "2022",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/ss_943bf6fe62352757d9070c1d33e50b92fe8539f1.600x338.jpg?t=1790290043",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/ss_dcdac9e4b26ac0ee5248bfd2967d764fd00cdb42.600x338.jpg?t=1790290043",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/ss_3c41384a24d86dddd58a8f61db77f9dc0bfda8b5.600x338.jpg?t=1790290043"
+    ]
+  },
+  {
+    "name": "Red Dead Redemption 2",
+    "id": "1174180",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg?t=1759502961",
+    "description": "Артур Морган и банда Ван дер Линде скрываются после сорванного ограбления. На дворе 1899 год, и Дикий Запад меняется.",
+    "genre": "Приключение",
+    "year": "2018",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/ss_66b553f4c209476d3e4ce25fa4714002cc914c4f.600x338.jpg?t=1759502961",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/ss_bac60bacbf5da8945103648c08d27d5e202444ca.600x338.jpg?t=1759502961",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/ss_668dafe477743f8b50b818d5bbfcec669e9ba93e.600x338.jpg?t=1759502961"
+    ]
+  },
+  {
+    "name": "Hollow Knight",
+    "id": "367520",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/3c3489495136b26b34f8a9543c7f5645b99d388c/header.jpg?t=1776125684",
+    "description": "Маленький рыцарь спускается в руины Халлоунеста. Каждая новая способность открывает путь в прежде недоступные уголки подземного королевства.",
+    "genre": "Метроидвания",
+    "year": "2017",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/ss_5384f9f8b96a0b9934b2bc35a4058376211636d2.600x338.jpg?t=1776125684",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/ss_d5b6edd94e77ba6db31c44d8a3c09d807ab27751.600x338.jpg?t=1776125684",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/ss_a81e4231cc8d55f58b51a4a938898af46503cae5.600x338.jpg?t=1776125684"
+    ]
+  },
+  {
+    "name": "Stardew Valley",
+    "id": "413150",
+    "store": "Steam",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg?t=1786554168",
+    "description": "Старая дедушкина ферма даёт шанс начать жизнь заново. Можно растить урожай, рыбачить, исследовать шахты и знакомиться с жителями долины.",
+    "genre": "Симулятор",
+    "year": "2016",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/ss_b887651a93b0525739049eb4194f633de2df75be.600x338.jpg?t=1786554168",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/ss_9ac899fe2cda15d48b0549bba77ef8c4a090a71c.600x338.jpg?t=1786554168",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/ss_4fa0866709ede3753fdf2745349b528d5e8c4054.600x338.jpg?t=1786554168"
+    ]
+  },
+  {
+    "store": "Steam",
+    "id": "620",
+    "name": "Portal 2",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/faffc0f560786e2f05104a8d2fac837c6969bf13/header.jpg?t=1790187113",
+    "description": "Программа вечного тестирования расширена: создавайте совместные головоломки для себя и друзей!",
+    "year": "2011",
+    "genre": "Экшены",
+    "shots": [
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/ss_f3f6787d74739d3b2ec8a484b5c994b3d31ef325.600x338.jpg?t=1790187113",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/ss_6a4f5afdaa98402de9cf0b59fed27bab3256a6f4.600x338.jpg?t=1790187113",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/ss_0cdd90fafc160b52d08b303d205f9fd4e83cf164.600x338.jpg?t=1790187113"
+    ]
+  },
+  {
+    "store": "GOG",
+    "id": "1207658930",
+    "name": "The Witcher 2: Assassins of Kings Enhanced Edition",
+    "cover": "https://images.gog-statics.com/8355e657a19311b158a3553a154e109199d6991c7791a20c3305af1f84d15ed7.png",
+    "year": "",
+    "genre": "Role-playing",
+    "description": "Геральт оказывается в центре заговора после убийства короля Фольтеста. Придётся отыскать настоящего убийцу и решить, кому доверять в борьбе за власть на Севере.",
+    "shots": [
+      "https://images-3.gog-statics.com/a0db70d8a8d3d1047a56cd3f5df3aa8dc69e35138d30c4ad88e3456184b99c14_ggvgm_2x.jpg",
+      "https://images-4.gog-statics.com/3d929a6be26c0f19bc1a0d973f36f94e6a61e57304e2aa0b81227736a55c0cf9_ggvgm_2x.jpg",
+      "https://images-1.gog-statics.com/1ec5b93f08947efe4e863a1d2c2385c850a97dbebf2f3b945c8464c18310d43b_ggvgm_2x.jpg"
+    ]
+  }
+]
