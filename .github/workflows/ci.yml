@@ -2,7 +2,7 @@ name: TOB_BEE CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "automation/**"]
   push:
     branches:
       - main
