@@ -31,6 +31,12 @@ import { Viewer, Slot, duration, last } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
 type Game = Hub["games"][number];
+type HubAction =
+  | { action: "suggest"; name: string }
+  | { action: "like"; id: string }
+  | { action: "moderate"; id: string; approve?: boolean }
+  | { action: "vote"; id: string; choice: number }
+  | { action: "save"; rev: number; data: Hub };
 const start = {
   ideas: [] as {
     title: string;
@@ -79,7 +85,7 @@ export default function Home() {
     show(m);
     toggle(false);
   }
-  async function request(body?: any) {
+  async function request(body?: HubAction) {
     const n = ++seq.current;
     if (body) wait(true);
     try {
@@ -235,7 +241,7 @@ export default function Home() {
     const g = games.find((g) => g.id === randomId);
     if (slot && g) {
       slot.scrollIntoView({ block: "center", behavior: "instant" });
-      setView(g);
+      // Open the selected game after the corresponding card is present in the DOM.\n      // eslint-disable-next-line react-hooks/set-state-in-effect\n      setView(g);
     }
     pick("");
   }, [randomId]);
@@ -334,10 +340,10 @@ export default function Home() {
             </article>);
   const catalog = !["ideas", "vote", "social", "archive"].includes(page);
   const links = [
-    ["catalog", "Коллекция", <Gamepad2 />],
-    ["vote", "Выбор чата", <MessagesSquare />],
-    ["archive", "Эфиры", <Radio />],
-    ["social", "Обо мне", <UserRound />],
+    ["catalog", "Коллекция", <Gamepad2 key="catalog-icon" />],
+    ["vote", "Выбор чата", <MessagesSquare key="vote-icon" />],
+    ["archive", "Эфиры", <Radio key="archive-icon" />],
+    ["social", "Обо мне", <UserRound key="social-icon" />],
   ] as const;
   const archive = d.games
     .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
