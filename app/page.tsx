@@ -211,11 +211,14 @@ export default function Home() {
     // Apply the current URL fragment once on mount; later changes use hashchange.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     route();
-    animate(
-      localStorage.motion
-        ? localStorage.motion === "on"
-        : !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
+    // Defer this state update so the effect can finish subscribing before React renders.
+    queueMicrotask(() => {
+      animate(
+        localStorage.motion
+          ? localStorage.motion === "on"
+          : !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
+    });
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
