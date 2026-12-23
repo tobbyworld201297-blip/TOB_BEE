@@ -1,11 +1,19 @@
-async function load(url: string, html = false): Promise<any> {
-  const res = await fetch(url, {
-    headers: { Accept: html ? "text/html" : "application/json" },
-    signal: AbortSignal.timeout(8500),
-  });
-  if (!res.ok) throw Error("Store unavailable " + res.status);
-  return html ? res.text() : res.json();
+type JsonObject = Record<string, unknown>;
+
+function object(value: unknown): JsonObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as JsonObject)
+    : {};
 }
+
+function objects(value: unknown): JsonObject[] {
+  return Array.isArray(value) ? value.map(object) : [];
+}
+
+function string(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 function clean(s: string = "") {
   return s
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
@@ -18,88 +26,121 @@ function clean(s: string = "") {
     .trim()
     .slice(0, 2000);
 }
+
+async function load(url: string, html = false): Promise<unknown> {
+  const res = await fetch(url, {
+    headers: { Accept: html ? "text/html" : "application/json" },
+    signal: AbortSignal.timeout(8500),
+  });
+  if (!res.ok) throw Error("Store unavailable " + res.status);
+  return html ? res.text() : res.json();
+}
+
 const url = (s: unknown) =>
   typeof s === "string" && s.startsWith("https://") && s.length <= 2000
     ? s
     : "";
+
 function year(s: string) {
   return s?.match(/(?:19|20)\d{2}/)?.[0] || "";
 }
+
 export async function steam(q: string) {
-  const data = await load(
-    "https://store.steampowered.com/api/storesearch/?term=" +
-      encodeURIComponent(q) +
-      "&l=russian&cc=us",
+  const data = object(
+    await load(
+      "https://store.steampowered.com/api/storesearch/?term=" +
+        encodeURIComponent(q) +
+        "&l=russian&cc=us",
+    ),
   );
-  return data.items
-    .filter((p: any) => p.type === "app")
+  return objects(data.items)
+    .filter((p) => p.type === "app")
     .slice(0, 6)
-    .map((p: any) => ({
+    .map((p) => ({
       store: "Steam",
-      id: String(p.id),
-      name: clean(p.name),
+      id: String(p.id ?? ""),
+      name: clean(string(p.name)),
       cover: url(p.tiny_image),
     }));
 }
+
 export async function gog(q: string) {
-  const data = await load(
-    "https://catalog.gog.com/v1/catalog?query=" +
-      encodeURIComponent(q) +
-      "&limit=5&locale=en-US&countryCode=US&currencyCode=USD",
+  const data = object(
+    await load(
+      "https://catalog.gog.com/v1/catalog?query=" +
+        encodeURIComponent(q) +
+        "&limit=5&locale=en-US&countryCode=US&currencyCode=USD",
+    ),
   );
-  return data.products
-    .filter((p: any) => p.productType === "game")
+  return objects(data.products)
+    .filter((p) => p.productType === "game")
     .slice(0, 5)
-    .map((p: any) => ({
-      store: "GOG",
-      id: String(p.id),
-      name: clean(p.title),
-      cover: url(p.coverHorizontal),
-      year: year(p.releaseDate),
-      genre: p.genres?.[0]?.name || "",
-    }));
+    .map((p) => {
+      const genres = objects(p.genres);
+      return {
+        store: "GOG",
+        id: String(p.id ?? ""),
+        name: clean(string(p.title)),
+        cover: url(p.coverHorizontal),
+        year: year(string(p.releaseDate)),
+        genre: string(object(genres[0]).name),
+      };
+    });
 }
+
 export async function details(id: string, store: string) {
   if (store === "Steam") {
-    let data;
+    let data: JsonObject = {};
     for (const lang of ["russian", "english"]) {
       try {
-        data = (
+        const response = object(
           await load(
             "https://store.steampowered.com/api/appdetails?appids=" +
-              id +
+              encodeURIComponent(id) +
               "&l=" +
               lang +
               "&cc=us",
-          )
-        )[id]?.data;
-        if (data) break;
-      } catch {}
+          ),
+        );
+        data = object(object(response[id]).data);
+        if (Object.keys(data).length) break;
+      } catch {
+        // Try the next language when Steam's localized endpoint is unavailable.
+      }
     }
-    if (!data) throw Error();
+    if (!Object.keys(data).length) throw Error();
     return {
-      name: clean(data.name),
-      description: clean(data.short_description || data.about_the_game),
+      name: clean(string(data.name)),
+      description: clean(
+        string(data.short_description || data.about_the_game),
+      ),
       cover: url(data.header_image),
-      year: year(data.release_date?.date),
-      genre: clean(data.genres?.[0]?.description),
-      shots: (data.screenshots || [])
+      year: year(string(object(data.release_date).date)),
+      genre: clean(string(object(objects(data.genres)[0]).description)),
+      shots: objects(data.screenshots)
         .slice(0, 3)
-        .map((s: any) => url(s.path_thumbnail))
+        .map((s) => url(s.path_thumbnail))
         .filter(Boolean),
     };
   }
-  const data = await load(
-    "https://api.gog.com/products/" + id + "?expand=description,screenshots",
+
+  const data = object(
+    await load(
+      "https://api.gog.com/products/" +
+        encodeURIComponent(id) +
+        "?expand=description,screenshots",
+    ),
   );
+  const descriptionData = object(data.description);
   let description =
-    clean(data.description?.lead || "") || clean(data.description?.full || "");
+    clean(string(descriptionData.lead)) ||
+    clean(string(descriptionData.full));
+  const slug = string(data.slug);
   if (description.startsWith("product_feature_")) description = "";
-  if (description.length < 65 && /^[a-z0-9_-]+$/i.test(data.slug)) {
+  if (description.length < 65 && /^[a-z0-9_-]+$/i.test(slug)) {
     try {
-      const html: string = await load(
-        "https://www.gog.com/en/game/" + data.slug,
-        true,
+      const html = string(
+        await load("https://www.gog.com/en/game/" + slug, true),
       );
       const part = html
         .split('<div class="description"')[1]
@@ -110,21 +151,25 @@ export async function details(id: string, store: string) {
         .map(clean)
         .find((s) => s.length > 70 && !s.includes("©"));
       description = text || description;
-    } catch {}
+    } catch {
+      // The catalog response remains usable when the product page cannot be fetched.
+    }
   }
+  const images = object(data.images);
   return {
-    cover: url("https:" + data.images?.background),
-    name: clean(data.title),
+    cover: url("https:" + string(images.background)),
+    name: clean(string(data.title)),
     description: description.slice(0, 850),
-    year: year(data.release_date),
-    shots: (data.screenshots || [])
+    year: year(string(data.release_date)),
+    shots: objects(data.screenshots)
       .slice(0, 3)
-      .map((s: any) =>
-        url(
-          s.formatted_images?.find((f: any) => f.formatter_name === "ggvgm_2x")
-            ?.image_url,
-        ),
-      )
+      .map((s) => {
+        const formatted = objects(s.formatted_images);
+        const preferred = formatted.find(
+          (f) => f.formatter_name === "ggvgm_2x",
+        );
+        return url(object(preferred).image_url);
+      })
       .filter(Boolean),
   };
 }
