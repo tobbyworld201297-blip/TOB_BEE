@@ -19,7 +19,12 @@ function mould(outline:number[][]){
   surface(new RoundedBoxGeometry(w,h,d,1,.28),k,x,y,z)
  }
  ridge(90.4,39,.32,0,-1.7,4.42,.6)
- ridge(74,.66,4.3,0,-30,0,.16)
+ ridge(84,1.2,6.8,0,-29.9,0,.12)
+ ridge(77,1.5,3.8,0,-30.45,0,.20)
+ for(let i=0;i<36;i++){
+  const contact=surface(new T.BoxGeometry(1.35,1.65,3.2),0,-36.75+i*2.1,-30.65,0)
+  contact.userData.lum=0
+ }
  const canvas=document.createElement('canvas'),renderer=software(canvas,116,76),cam=new T.OrthographicCamera()
  renderer.setSize(413,271,false)
  return (dst:HTMLCanvasElement,pose:DOMMatrix,w:number,color:string)=>{
