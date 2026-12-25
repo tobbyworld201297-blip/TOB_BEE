@@ -1,6 +1,6 @@
 type SteamItem={type?:string;id:number|string;name:string;tiny_image?:string};
 type GogItem={productType?:string;id:number|string;title:string;coverHorizontal?:string;coverVertical?:string;releaseDate?:string;genres?:{name:string}[]};
-type SteamDetails={name:string;short_description?:string;about_the_game?:string;header_image?:string;release_date?:{date:string};genres?:{description:string}[];screenshots?:{path_thumbnail:string}[]};
+type SteamDetails={name:string;short_description?:string;about_the_game?:string;header_image?:string;release_date?:{date:string};genres?:{description:string}[];screenshots?:{path_thumbnail:string;path_full?:string}[]};
 type GogDetails={description?:{lead?:string;full?:string};slug:string;images?:{background:string};title:string;release_date?:string;screenshots?:{formatted_images?:{formatter_name:string;image_url:string}[]}[]};
 async function load<T>(url: string, html?: false): Promise<T>;
 async function load(url: string, html: true): Promise<string>;
@@ -91,7 +91,7 @@ export async function details(id: string, store: string) {
       genre: clean(data.genres?.[0]?.description),
       shots: (data.screenshots || [])
         .slice(0, 3)
-        .map((s) => url(s.path_thumbnail))
+        .map((s) => url(s.path_full) || url(s.path_thumbnail))
         .filter(Boolean),
     };
   }
