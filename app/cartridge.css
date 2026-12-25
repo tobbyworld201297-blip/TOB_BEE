@@ -65,18 +65,29 @@
 }
 .slot:hover .cartPreview .holo .seal { background-position: 0; transition: none; }
 
-/* Shadows remain independent of the foil and the transformed body. */
-.bay::before {
-  background: radial-gradient(ellipse at center, #110b1bd9 0%, #110b1b8c 46%, transparent 76%);
-  inset: 12% -3% -9%;
-  border-radius: 0;
-  filter: none;
+/* Keep the soft cast shadow on the shelf as the cartridge lifts. */
+.slot .bay::before {
+  content: "";
+  position: absolute;
+  inset: auto 2% -10% 3%;
+  height: 26%;
+  border-radius: 50%;
   pointer-events: none;
+  filter: none;
+  transform: rotate(-3deg);
+  background:
+    radial-gradient(ellipse 42% 24% at 50% 49%, #100918b8, #10091866 60%, #10091800),
+    radial-gradient(ellipse closest-side, #100918ad, #10091870 55%, #10091800);
 }
-
-.homeScreen .slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay::before {
+.homeScreen .slot:is(:hover, :focus-visible):not([data-flying]) .bay::before {
   visibility: visible;
-  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) and (hover:hover) {
+  .moving .slot .bay::before { transition: transform 160ms ease-out, opacity 160ms ease-out; }
+  .moving .slot:hover .bay::before {
+    transform: translateY(4%) rotate(-1deg) scale(.96,1.08);
+    opacity: .8;
+  }
 }
 
 /* Resist a washed-out bevel and avoid over-detailed seams. */
@@ -120,12 +131,6 @@
 .model .front .inset {
   box-shadow: 0 -.36cqw .2cqw #21152880, 0 .36cqw .18cqw #fff6;
 }
-.slot .bay::before {
-  inset: 13% 0 -7%;
-  background: radial-gradient(ellipse at 50% 70%, #11091bea 0%, #11091ba8 46%, transparent 76%);
-  filter: none;
-}
-
 /* Both views project the printed artwork over the very same WebGL shell. */
 .stage .flightSurface {
   position:absolute; inset:-30% -10%; width:120%; height:160%;
