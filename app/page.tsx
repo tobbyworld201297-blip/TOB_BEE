@@ -5,7 +5,7 @@ import {TV,Tune} from "./tv"
 import {channel,stations,ownChannel,type Broadcast} from "./recordings"
 import {ArrowUp, Trophy, Tv, Play} from "lucide-react"
 import { GameLookup } from "./game-lookup";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Heart,
   Dices,
@@ -33,6 +33,12 @@ import { Viewer, Slot, duration, last } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
 type Game = Hub["games"][number];
+// The location does not change during this document's lifetime. Keep the
+// server snapshot deterministic without scheduling a synchronous effect.
+const subscribeLocation = () => () => {};
+const localStressPreview = () =>
+  window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+const noStressPreview = () => false;
 const start = {
   ideas: [] as Idea[],developers:[] as Submission[],
   admin: false,
@@ -239,8 +245,8 @@ export default function Home() {
     (g) =>
       (!shelf||(shelf===1?g.status===0:shelf===2?Number(g.score)===10:shelf===3?g.chat:recorded.some(r=>r.game?.id===g.id)))&&(!genre || g.genre === genre) && (!year || getYears(g).includes(year)),
   );
-  const [stress, setStress] = useState(false);
-  useEffect(()=>{setStress(location.hostname==="localhost" || location.hostname==="127.0.0.1")},[]);
+  const [stressEnabled, setStress] = useState(true);
+  const stress = useSyncExternalStore(subscribeLocation, localStressPreview, noStressPreview) && stressEnabled;
   const previewGames = stress && games.length ? Array.from({length:Math.max(0,48-games.length)},(_,i)=>({...games[i%games.length],id:"preview-"+i,name:games[i%games.length].name+" · тест "+(i+1)})) : [];
   const visibleGames = [...games,...previewGames];
   const years = Array.from(new Set(d.games.flatMap(getYears)))
