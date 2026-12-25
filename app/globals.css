@@ -1796,3 +1796,25 @@ body:has(.homeScreen){overflow:hidden}
 .paper .viewerButtons{position:static;margin:0;gap:6px}
 .paper .viewerButtons .btn{min-height:28px;height:auto;padding:5px 10px;font-size:clamp(10px,1.2cqw,15px)}
 @media(max-width:740px){.homeScreen{height:calc(100dvh - 62px)}.homeScreen .hero{height:clamp(100px,23dvh,190px)}.homeScreen .studio{background-size:auto 100%}.libraryLayout{grid-template-columns:minmax(0,1fr) 106px;gap:6px}.libraryControls .filters input{padding-left:8px}.libraryControls .filters label:has(input) svg{display:none}.libraryScroll{padding:6px 5px 20px}.homeScreen .collection{grid-template-columns:1fr;gap:18px}.libraryControls .shelves button{font-size:11px;padding:4px}.paperCopy{grid-template-columns:1fr}.theater .paper{font-size:12px}.paper .metrics{font-size:10px}.paper .metrics strong{font-size:11px}}
+
+/* Seamless studio art: fade the image itself on all four sides. */
+body{background:radial-gradient(ellipse at 82% 4%,#49323e 0%,transparent 42%),radial-gradient(ellipse at 12% 70%,#382d40 0%,transparent 55%),linear-gradient(145deg,#2f2833,#251f2a)}
+header{background:#2f2833b8;backdrop-filter:blur(12px)}
+.homeScreen .hero{height:clamp(150px,29dvh,320px);overflow:visible}
+.homeScreen .studio{inset:-22px -1% -18px 34%;background:url(/bee-studio.png) center 48% / contain no-repeat;mask-image:linear-gradient(to right,transparent 0%,#000 25%,#000 76%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 16%,#000 65%,transparent 100%);mask-composite:intersect}
+.homeScreen .studio:after{display:none}
+.homeScreen .intro{padding-left:3%;z-index:1}
+.homeScreen .library{position:relative}
+.homeScreen .slot:hover .bay,.homeScreen .slot:focus-visible .bay{filter:none}
+.pixelOutline{position:absolute;left:-8%;top:-13.333%;width:116%;height:126.666%;pointer-events:none;image-rendering:pixelated;z-index:2;opacity:0}
+.slot:hover .pixelOutline,.slot:focus-visible .pixelOutline{opacity:1}
+.slot[data-flying=true] .pixelOutline{visibility:hidden}
+.theater .stage{width:min(88vw,132dvh,1150px)}
+.theater .paper{inset:6% 7% 16%;box-shadow:0 0 0 .45cqw #26202a;border-radius:1.5cqw;min-height:0;max-height:78%;overflow:auto}
+.theater .back{overflow:hidden}
+.paper .gallery img{max-height:12cqw}
+.previewToggle{font:12px rubik;color:#ffb715;margin-left:12px;border:1px solid #ffb71555;padding:5px 8px;border-radius:4px;vertical-align:middle}
+.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:26px 3%}
+@media(max-width:1100px){.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:740px){.homeScreen .hero{height:clamp(100px,23dvh,190px)}.homeScreen .studio{inset:-8px -3% -8px 28%;background-size:cover}.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:repeat(2,minmax(0,1fr))}.theater .paper{inset:6% 7% 16%}.theater.reading .paper{inset:5%;max-height:90%}}
+@media(max-width:480px){.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:1fr}}
