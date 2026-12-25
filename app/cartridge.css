@@ -1,0 +1,91 @@
+/* Lightweight cartridge: CSS planes, no per-card canvas or render loop.
+   Keep the same front/back geometry in the grid and the expanded viewer. */
+.bay .model {
+  transition: transform 190ms cubic-bezier(.2,.65,.3,1);
+}
+
+.moving .slot[data-pointing]:hover .bay .model {
+  transform: perspective(310cqw) translateY(-1.6cqw)
+    rotateX(var(--tiltX, 10deg)) rotateY(var(--tiltY, 0deg));
+}
+
+/* One chunky silhouette with deliberately few right-angled steps.
+   The opaque front covers its middle; the foil travels with the model.
+   Hard gradient stops are the retro metallic highlight, not an animation. */
+.bay .model .cartFoil {
+  position: absolute;
+  inset: -1.65cqw;
+  display: block;
+  pointer-events: none;
+  backface-visibility: hidden;
+  transform: translateZ(4.3cqw);
+  clip-path: polygon(
+    2.8% 0, 97.2% 0, 97.2% 4.5%, 100% 4.5%,
+    100% 88%, 94.5% 88%, 94.5% 97%, 91.8% 97%,
+    91.8% 100%, 8.2% 100%, 8.2% 97%, 5.5% 97%,
+    5.5% 88%, 0 88%, 0 4.5%, 2.8% 4.5%
+  );
+  background: linear-gradient(118deg,
+    #ffb715 0 32%, #ffc633 32% 38%, #ffdc72 38% 44%,
+    #ffeaa4 44% 48%, #fff8dc 48% 52%, #ffeaa4 52% 56%,
+    #ffdc72 56% 62%, #ffc633 62% 68%, #ffb715 68% 100%);
+  background-size: 210% 100%;
+  background-position: var(--foil-x, 50%) center;
+  opacity: 0;
+  transition: opacity 140ms ease-out, background-position 150ms ease-out;
+}
+
+.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .cartFoil {
+  opacity: 1;
+}
+
+/* Shadows remain independent of the foil and the transformed body. */
+.bay::before {
+  background: radial-gradient(ellipse at center, #110b1bd9 0%, #110b1b8c 46%, transparent 76%);
+  inset: 12% -3% -9%;
+  border-radius: 0;
+  filter: none;
+  pointer-events: none;
+}
+
+.homeScreen .slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay::before {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Resist a washed-out bevel and avoid over-detailed seams. */
+.bay .model .face.front,
+.model.flying .face.front {
+  box-shadow: inset 0 .58cqw .38cqw #fff7,
+    inset 0 -.65cqw .5cqw #170a2280,
+    inset .45cqw 0 .3cqw #fff3,
+    inset -.45cqw 0 .3cqw #170a2266;
+}
+.bay .model .mouldGrooves,
+.model.flying .mouldGrooves {
+  inset: 4% 5% auto;
+  height: 11%;
+}
+.bay .model .mouldStamp,
+.model.flying .mouldStamp {
+  height: 11%;
+}
+
+/* More breathing room beside the cover and below the title. */
+.bay .model .front .inset,
+.model.flying .front .inset {
+  inset: 17.5% 8.5% 28%;
+  border-radius: .65cqw .65cqw 0 0;
+}
+.bay .model .front .cartLabel,
+.model.flying .front .cartLabel {
+  inset: 72% 8.5% 15%;
+  border-radius: 0 0 .65cqw .65cqw;
+}
+
+@media (hover: none) {
+  .slot:hover:not(:focus-visible) .bay .cartFoil { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bay .model, .bay .model .cartFoil { transition: none; }
+}
