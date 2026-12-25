@@ -19,14 +19,7 @@ import { Game, states } from "./data";
 
 // Extruded polygon in a 100 × 60 × 9 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
-const points:number[][]=[]
-for(const [x,y,start] of [[5,5,180],[95,5,270],[95,50,0],[5,50,90]]){
- for(let step=0;step<=6;step++){
-   const rad=(start+step*15)*Math.PI/180
-   points.push([x+5*Math.cos(rad),y+5*Math.sin(rad)])
- }
- if(start===0)points.push([92,55],[92,59],[91,60],[9,60],[8,59],[8,55])
-}
+const points:number[][]=[[2,0],[98,0],[100,2],[100,53],[94,53],[94,59],[93,60],[7,60],[6,59],[6,53],[0,53],[0,2]]
 const outline =
   "polygon(" +
   points.map(([x, y]) => x + "% " + (y / 60) * 100 + "%").join(",") +
@@ -38,7 +31,7 @@ const rim = points.map(([x, y], i) => {
   const a = Math.atan2(dy, dx);
   return (
     <i
-      className={"edge edge" + i}
+      className={"edge edge" + i + (y===60&&ny===60?" contacts":"")}
       key={i}
       style={{
         width: Math.hypot(dx, dy) + 0.12 + "%",
@@ -104,7 +97,7 @@ export function Shell({ g, children, recordings,badge }: {badge?:string; g: Game
         {(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
         
         
-        <div className="inset">
+        <div className="mouldGrooves" aria-hidden="true"/><div className="mouldStamp" aria-hidden="true">BEE</div><div className="inset">
           <img
             src={
               cover ? "/art/" + cover[1] + "-0.jpg" : g.cover || "/logo.webp"
@@ -240,6 +233,7 @@ export function Viewer({
       (Math.asin(Math.max(-1, Math.min(1, pose.m23))) * 180) / Math.PI;
     const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
     old.style.visibility = "hidden";
+    slot.dataset.flying = "true";
     slot.removeAttribute("data-pointing");
     dlg.showModal();
     let animation: Animation | undefined,
@@ -250,6 +244,7 @@ export function Viewer({
     function finish() {
       if (disposed) return;
       old.style.visibility = "";
+      delete slot.dataset.flying;
       dlg.close();
       (after.current || done)();
     }
@@ -332,6 +327,7 @@ export function Viewer({
       cancelAnimationFrame(raf);
       animation?.cancel();
       old.style.visibility = "";
+      delete slot.dataset.flying;
       dlg.close();
     };
   }, []);
@@ -383,7 +379,7 @@ export function Viewer({
                   </div>
                 ))}
               </div>
-              <p>{g.description || "Описание пока не добавлено."}</p>
+              <div className="paperCopy"><p>{g.description || "Описание пока не добавлено."}</p>
               {!pitch&&<div className="note">
                 <img src="/avatar.webp" alt="" />
                 <div>
@@ -391,7 +387,7 @@ export function Viewer({
                   <p>{g.note || "Комментария пока нет."}</p>
                 </div>
               </div>}
-              {!!pics.length && (
+              </div>{!!pics.length && (
                 <div className="gallery">
                   {pics.map((url, i) => (
                     <button
