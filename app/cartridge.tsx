@@ -1,6 +1,5 @@
 "use client";
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,6 +15,7 @@ import {
   Play,
 } from "lucide-react";
 import { Game, states } from "./data";
+import "./cartridge.css";
 
 // Extruded polygon in a 100 × 60 × 9 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
@@ -88,7 +88,7 @@ function shellStyle(g: Game) {
     "--resin": Number(g.score)===10?"#ffbf2e": finishes[builtIn ? Number(builtIn[1]) : seed % finishes.length],
   } as CSSProperties;
 }
-export function Shell({ g, children, recordings,badge }: {badge?:string; g: Game; children?: ReactNode; recordings?:number }) {
+export function Shell({ g, children, badge }: {badge?:string; g: Game; children?: ReactNode }) {
   const cover = g.cover.match(/^\/g([0-5])\.webp$/);
   return (
     <>
@@ -107,7 +107,6 @@ export function Shell({ g, children, recordings,badge }: {badge?:string; g: Game
             onError={(e) => (e.currentTarget.src = "/logo.webp")}
           />
         </div>
-        {recordings ? <span className="tapeCount"><Play fill="currentColor"/>{recordings}</span> : null}
         <div className="cartLabel">
           <strong
             style={{
@@ -137,46 +136,44 @@ export function Shell({ g, children, recordings,badge }: {badge?:string; g: Game
 export function Slot({
   g,
   onPick,
-  moving, recordings,badge,
+  moving, badge,
 }: {
-  recordings?:number;badge?:string;
+  badge?:string;
   g: Game;
   onPick: () => void;
   moving: boolean;
 }) {
-  const canvas=useRef<HTMLCanvasElement>(null)
-  useEffect(()=>{
-   let stop:(()=>void)|undefined,alive=true
-   const node=canvas.current!
-   import("./resin").then(({resin})=>{if(alive)stop=resin(node,points)}).catch(()=>{})
-   return ()=>{alive=false;stop?.()}
-  },[g.id,g.cover,g.score])
   return (
     <button
       className="slot"
       aria-label={g.name}
       title={g.name + " · " + (badge||states[g.status])}
       onClick={onPick}
-      onPointerLeave={(e) => e.currentTarget.removeAttribute("data-pointing")}
+      onPointerLeave={(e) => {
+        const node = e.currentTarget;
+        node.removeAttribute("data-pointing");
+        node.style.removeProperty("--tiltX");
+        node.style.removeProperty("--tiltY");
+        node.style.removeProperty("--foil-x");
+      }}
       onPointerMove={(e) => {
         if (!moving || e.pointerType === "touch") return;
-        e.currentTarget.dataset.pointing = "true";
-        const b = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty(
-          "--tiltX",
-          (0.5 - (e.clientY - b.top) / b.height) * 14 + 7 + "deg",
-        );
-        e.currentTarget.style.setProperty(
-          "--tiltY",
-          ((e.clientX - b.left) / b.width - 0.5) * 18 + "deg",
-        );
+        const node = e.currentTarget;
+        const b = node.getBoundingClientRect();
+        if (!b.width || !b.height) return;
+        const x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1));
+        const y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1));
+        node.dataset.pointing = "true";
+        node.style.setProperty("--tiltX", (10 - y * 6) + "deg");
+        node.style.setProperty("--tiltY", (x * 8) + "deg");
+        node.style.setProperty("--foil-x", (50 + x * 32 - y * 15) + "%");
       }}
     >
       <div className="bay" data-bay={g.id}>
         <div className="model" style={shellStyle(g)}>
-          <Shell g={g} recordings={recordings} badge={badge}/>
+          <span className="cartFoil" aria-hidden="true" />
+          <Shell g={g} badge={badge}/>
         </div>
-        <canvas ref={canvas} className="resin" width="558" height="366" aria-hidden="true"/>
       </div>
     </button>
   );
