@@ -1,4 +1,5 @@
 "use client";
+import "./studio-art.css";
 import {Sky} from "./sky"
 import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
@@ -454,7 +455,7 @@ export default function Home() {
         {catalog && (
           <>
             <section className="hero">
-              <div className="studio" />
+              <div className="studio channelArtwork" aria-hidden="true" />
               <div className="intro">
                 <div className={"air " + (d.live ? "live" : "")}>
                   <i />
