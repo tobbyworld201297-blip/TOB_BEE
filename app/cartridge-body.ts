@@ -31,8 +31,8 @@ profile.closePath();
 
 function plastic(depth: number, bevel: number) {
   return new T.ExtrudeGeometry(profile, {
-    depth: depth - 2*bevel, bevelSegments: 3, bevelSize: bevel,
-    bevelThickness: bevel, curveSegments: 4, steps: 1,
+    depth: depth - 2*bevel, bevelSegments: 5, bevelSize: bevel,
+    bevelThickness: bevel, curveSegments: 8, steps: 1,
   }).translate(0,0,bevel-depth/2);
 }
 function makeStudio() {
@@ -85,7 +85,13 @@ function makeStudio() {
   }
   block(1.55,4.7,1.65,.14,dark,-10.725,-27.85,0);
   // A shallow moulded land for the rear paper label.
-  block(88,48,.65,.3,lip,0,3,-7);
+  block(88.6,48.6,.68,.32,lip,0,3,-7);
+  block(87.6,47.6,.42,.2,dark,0,3,-7.25);
+  // Moulded thumb grips and the rib above the connector.
+  for(const sign of [-1,1]) {
+    for(let i=0;i<5;i++) block(2.5,.67,.67,.3,paint,sign*46.7,5-i*2.15,-7);
+  }
+  block(68,.66,.68,.3,paint,0,-22.45,-7);
   // Batch by material once. Neither geometry nor lights are rebuilt per game.
   for (const [material,parts] of groups) {
     const merged = mergeGeometries(parts,false);
@@ -132,11 +138,18 @@ function makeStudio() {
   light(0xfff4de,2.1,-4,7,5);
   light(0xffe6cd,1.25,4,-3,1);
   light(0xcdd9ff,1.3,1,3,-4);
+  let bufferWidth=600;
   const cache = new Map<string,HTMLCanvasElement>();
   return function render(target:HTMLCanvasElement,color:string,rx:number,ry:number,lift:number,highlight:boolean) {
     const idle = !highlight && rx===22 && ry===-10 && lift===0;
     let image = idle ? cache.get(color) : undefined;
     if (!image) {
+      // Only a stationary, open reader requests a high resolution frame.
+      const width=Math.max(600,target.width);
+      if(bufferWidth!==width) {
+        renderer.setSize(width,Math.round(width*H/W),false);
+        bufferWidth=width;
+      }
       paint.color.set(color);
       lip.color.copy(paint.color).multiplyScalar(.37);
       body.rotation.set(-T.MathUtils.degToRad(rx),T.MathUtils.degToRad(ry),0,"XYZ");
