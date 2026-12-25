@@ -92,49 +92,38 @@ function makeStudio() {
     body.add(new T.Mesh(merged,material));
     for (const g of parts) g.dispose();
   }
-  // Render the actual silhouette at one texel per retro pixel. The mask
-  // includes the connector and both shell halves at the current angle.
-  const mask = new T.WebGLRenderTarget(80,64,{
-    minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false,
-  });
-  const matte = new T.MeshBasicMaterial({color:0xffffff});
-  const foil = new T.ShaderMaterial({
-    uniforms:{shift:{value:0}, silhouette:{value:mask.texture}},
-    depthTest:false,depthWrite:false,
+  // One instanced draw around the silhouette. Put it behind all solid
+  // surfaces in clip space so the rim cannot paint over the moulding.
+  renderer.setClearColor(0x000000,0);
+  const hull = [plastic(14,1.35),
+    new T.BoxGeometry(69,5.8,1.12).toNonIndexed().translate(0,-27.45,0)];
+  for (const sign of [-1,1]) {
+    hull.push(new T.BoxGeometry(73,3.55,2.1).toNonIndexed().translate(0,-26.35,sign*5.87));
+  }
+  const rim = new T.ShaderMaterial({
+    uniforms:{shift:{value:0}},
+    depthFunc:T.LessDepth,
     vertexShader:`
-      varying vec2 cellUV;
       void main(){
-        gl_Position=vec4(position.xy,0.,1.);
-        cellUV=uv;
+        vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        float angle=float(gl_InstanceID)*6.2831853/12.;
+        p.xy+=vec2(cos(angle),sin(angle))*vec2(2.2/120.,2.2/96.)*p.w;
+        p.z=.9999*p.w;
+        gl_Position=p;
       }`,
     fragmentShader:`
-      uniform sampler2D silhouette;
       uniform float shift;
-      varying vec2 cellUV;
       void main(){
-        vec2 grid=vec2(80.,64.);
-        vec2 cell=floor(cellUV*grid)+.5;
-        float coverage=0.;
-        for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
-          coverage=max(coverage,texture2D(silhouette,(cell+vec2(float(i),float(j)))/grid).a);
-        }
-        if(coverage<.5) discard;
-        // Stair-stepped diagonal reflection tied exclusively to orientation.
-        float stripe=cell.x-floor(cell.y*.5)-floor(shift);
-        float d=abs(stripe);
-        vec3 gold=vec3(1.,.718,.082);
-        if(d<10.) gold=vec3(1.,.804,.24);
-        if(d<6.) gold=vec3(1.,.886,.49);
-        if(d<3.) gold=vec3(1.,.963,.72);
-        if(d<1. || abs(stripe-8.)<1.) gold=vec3(1.,1.,.91);
-        gl_FragColor=vec4(gold,1.);
+        float d=abs(gl_FragCoord.x-.5*gl_FragCoord.y-shift);
+        float glint=1.-smoothstep(0.,75.,d);
+        gl_FragColor=vec4(mix(vec3(1.,.718,.082),vec3(1.,.98,.8),glint),1.);
       }`
   });
-  const underlay=new T.Scene();
-  const quad=new T.Mesh(new T.PlaneGeometry(2,2),foil);
-  quad.frustumCulled=false;
-  underlay.add(quad);
-  renderer.autoClear=false;
+  const outline=new T.InstancedMesh(mergeGeometries(hull,false),rim,12);
+  for(const geo of hull) geo.dispose();
+  outline.renderOrder=10;
+  outline.frustumCulled=false;
+  body.add(outline);
   scene.add(new T.HemisphereLight(0xfff6ef,0xbfb5de,1.64));
   function light(color:number,power:number,x:number,y:number,z:number) {
     const l=new T.DirectionalLight(color,power);
@@ -152,16 +141,8 @@ function makeStudio() {
       lip.color.copy(paint.color).multiplyScalar(.37);
       body.rotation.set(-T.MathUtils.degToRad(rx),T.MathUtils.degToRad(ry),0,"XYZ");
       body.position.y=lift;
-      if(highlight){
-        foil.uniforms.shift.value=24+ry*1.14+(rx-21)*.76;
-        renderer.setRenderTarget(mask);
-        renderer.clear();
-        scene.overrideMaterial=matte;
-        try { renderer.render(scene,camera); }
-        finally { scene.overrideMaterial=null; renderer.setRenderTarget(null); }
-      }
-      renderer.clear();
-      if(highlight) renderer.render(underlay,camera);
+      outline.visible=highlight;
+      if(highlight) rim.uniforms.shift.value=180+ry*8.55+(rx-21)*5.7;
       renderer.render(scene,camera);
       image=renderer.domElement;
       if (idle && cache.size<12) {
@@ -173,7 +154,8 @@ function makeStudio() {
       }
     }
     const ctx=target.getContext("2d")!;
-    ctx.clearRect(0,0,target.width,target.height);
+    // Replace the complete frame including transparent pixels in one operation.
+    ctx.globalCompositeOperation="copy";
     ctx.drawImage(image,0,0,target.width,target.height);
   };
 }
