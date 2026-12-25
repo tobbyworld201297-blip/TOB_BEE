@@ -156,6 +156,7 @@ function schedule(draw: (time: number) => void) {
   if (!frameId) frameId = requestAnimationFrame(flush);
 }
 type Paint = typeof import("./cartridge-body").paintCartridge;
+let activePainter: Paint | undefined;
 let rendererModule: Promise<typeof import("./cartridge-body")> | undefined;
 const visible = new Map<Element,(show:boolean)=>void>();
 let observer: IntersectionObserver | undefined;
@@ -259,7 +260,7 @@ function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvas
     canvas.width=width;canvas.height=Math.round(width*.8);
     rendererModule??=import("./cartridge-body");
     rendererModule.then(module=>{
-      if(!disposed&&shown){paint=module.paintCartridge;schedule(draw);}
+      if(!disposed&&shown){paint=activePainter=module.paintCartridge;schedule(draw);}
     }).catch(()=>{if(!disposed)fallback();});
   });
   button.addEventListener("pointerenter",point);
@@ -358,90 +359,70 @@ export function Viewer({
     }
     const old = bay.firstElementChild as HTMLElement;
     const slot = bay.closest("button")!;
+    // Snapshot the displayed pose before resetting the shelf. CSS and
+    // WebGL use the same camera, rotation order and screen-space translation.
     const pose = new DOMMatrix(getComputedStyle(old).transform);
-    const pitch =
-      (Math.asin(Math.max(-1, Math.min(1, pose.m23))) * 180) / Math.PI;
-    const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
+    const startX = Math.atan2(pose.m23, pose.m22) * 180 / Math.PI;
+    const startY = Math.atan2(pose.m31, pose.m11) * 180 / Math.PI;
+    const startLift = -pose.m42 * 100 / Math.max(1, bay.getBoundingClientRect().width);
+    const surface = stage.querySelector<HTMLCanvasElement>("canvas")!;
+    const color = el.style.getPropertyValue("--resin").trim();
+    const paint = bay.dataset.solid ? activePainter : undefined;
+    const animate = motion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let useSolid = !!paint;
+    let frame = 0, progress = 0, disposed = false, returning = false;
     old.style.visibility = "hidden";
     slot.dataset.flying = "true";
     slot.dispatchEvent(new Event("cartreset"));
-    old.style.removeProperty("transform");
     dlg.showModal();
-    let animation: Animation | undefined,
-      disposed = false,
-      returning = false;
-    const rest = "perspective(310cqw) rotateY(180deg)";
-    el.style.transform = rest;
-    function finish() {
-      if (disposed) return;
-      old.style.visibility = "";
-      delete slot.dataset.flying;
-      dlg.close();
-      (after.current || done)();
-    }
-    function run(back: boolean) {
-      const progress = animation?.effect?.getComputedTiming().progress ?? 1;
-      const start = back ? Math.max(0, Math.min(1, progress)) : 0;
-      const from = bay!.getBoundingClientRect(),
-        to = stage.getBoundingClientRect();
-      if (back && (!motion || !from.width || start < 0.015)) {
-        finish();
-        return;
+    const ease = (v:number) => v*v*(3-2*v);
+    function run(back:boolean) {
+      cancelAnimationFrame(frame);
+      const from = bay!.getBoundingClientRect();
+      stage.style.transform = "";
+      const to = stage.getBoundingClientRect();
+      const dx = from.left + from.width/2 - to.left - to.width/2;
+      const dy = from.top + from.height/2 - to.top - to.height/2;
+      const ratio = from.width / Math.max(1,to.width);
+      const start = progress;
+      const duration = animate ? (back ? 380*start : 450) : 0;
+      const began = performance.now();
+      function tick(now:number) {
+        if(disposed) return;
+        const t = duration ? Math.min(1,Math.max(0,(now-began)/duration)) : 1;
+        progress = back ? start*(1-t) : t;
+        const fly = ease(progress);
+        const turn = ease(Math.max(0,(progress-.09)/.91));
+        const hover = (1-fly)*(back ? 1-ease(t) : 1);
+        const rx = 22*(1-fly)+(startX-22)*hover;
+        const ry = -10*(1-turn)+180*turn+(startY+10)*hover;
+        const lift = startLift*hover;
+        const scale = ratio+(1-ratio)*fly;
+        const arc = Math.sin(progress*Math.PI)*Math.min(40,innerHeight*.045);
+        stage.style.transform = "translateY(-1.5vh) translate3d("+
+          dx*(1-fly)+"px,"+(dy*(1-fly)-arc)+"px,0) scale("+scale+")";
+        el.style.transform = "perspective(310cqw) translateY("+(-lift)+"cqw) rotateX("+rx+"deg) rotateY("+ry+"deg)";
+        if(useSolid && paint){
+          try {
+            paint(surface,color,rx,ry,lift,false);
+            if(!stage.dataset.solid) stage.dataset.solid="true";
+          } catch {
+            useSolid=false;
+            delete stage.dataset.solid;
+          }
+        }
+        if(t<1) frame=requestAnimationFrame(tick);
+        else if(back){
+          old.style.visibility="";
+          delete slot.dataset.flying;
+          dlg.close();
+          (after.current || done)();
+        } else {
+          stage.style.transform="";
+          settle(true);
+        }
       }
-      const dx = from.x + from.width / 2 - to.x - to.width / 2,
-        dy = from.y + from.height / 2 - to.y - to.height / 2;
-      const ease = (v: number) => v * v * (3 - 2 * v);
-      const frames = Array.from({ length: 61 }, (_, i) => {
-        const t = i / 60,
-          u = back ? start * (1 - t) : t;
-        const fly = ease(Math.min(1, u * 1.25)),
-          spin = ease(Math.max(0, (u - 0.16) / 0.84));
-        const arc = Math.sin(Math.PI * u),
-          s = (from.width / to.width) * (1 - fly) + fly,
-          k = s * (1 + 0.09 * arc);
-        const hover = back
-          ? (1 - ease(t)) * (1 - ease(Math.min(1, start * 1.25)))
-          : 1 - fly;
-        const x = dx * (1 - fly),
-          y =
-            dy * (1 - fly) +
-            pose.m42 * hover -
-            arc * Math.min(75, innerHeight * 0.085);
-        const rx = 22 * (1 - fly) + 12 * arc + (pitch - 22) * hover,
-          ry = 180 * spin - 10 * (1-fly) + (angle+10) * hover;
-        return {
-          transform:
-            "translate3d(" +
-            x +
-            "px," +
-            y +
-            "px,0) perspective(" +
-            to.width * 3.1 * s +
-            "px) scale3d(" +
-            k +
-            "," +
-            k +
-            "," +
-            k +
-            ") rotateZ(" +
-            -6 * arc +
-            "deg) rotateX(" +
-            rx +
-            "deg) rotateY(" +
-            ry +
-            "deg)",
-        };
-      });
-      animation?.cancel();
-      animation = el.animate(frames, {
-        duration: motion ? (back ? Math.max(90, 320 * start) : 390) : 1,
-        fill: "both",
-      });
-      animation.onfinish = () => {
-        if (disposed || back !== returning) return;
-        if (back) finish();
-        else settle(true);
-      };
+      tick(began);
     }
     run(false);
     const raf = requestAnimationFrame(() => {
@@ -456,7 +437,7 @@ export function Viewer({
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
-      animation?.cancel();
+      cancelAnimationFrame(frame);
       old.style.visibility = "";
       delete slot.dataset.flying;
       dlg.close();
@@ -488,6 +469,7 @@ export function Viewer({
       }}
     >
       <div className="stage">
+        <canvas className="flightSurface" width={600} height={480} aria-hidden="true" />
         <div ref={mesh} className="model flying" style={shellStyle(g)}>
           <Shell g={g} badge={pitch}>
             <div className="paper" inert={!ready || shot >= 0}>
