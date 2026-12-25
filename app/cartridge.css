@@ -8,26 +8,21 @@
 .homeScreen .slot,
 .homeScreen .slot:is(:hover, :focus-visible) { z-index: 1; }
 
-/* A closed three-dimensional CSS extrusion: two shell halves, twelve
-   outward-facing walls and actual Z depth. All wall lighting is baked into
-   static gradients; no per-wall filters or software rasterizer. */
+/* Shared camera and label dimensions for the shelf and the flying reader. */
 .bay .model.cartPreview,
-.model.flying,
-.bay .foilPose {
-  --cart-half-depth: 6cqw;
-  --cart-depth: 12cqw;
+.model.flying {
+  --cart-half-depth: 7cqw;
+  --cart-depth: 14cqw;
 }
-.bay .model.cartPreview,
-.bay .foilPose {
+.bay .model.cartPreview {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   transform: perspective(310cqw) rotateX(22deg) rotateY(-10deg);
-  transition: transform 155ms cubic-bezier(.2,.65,.3,1);
+  transition: none;
   pointer-events: none;
 }
-.bay .model.cartPreview[data-warm="true"] { will-change: transform; }
-.bay .model.cartPreview[style*="hidden"] { transition: none; }
+
 .bay .cartPreview .front,
 .model.flying .front { transform: translateZ(var(--cart-half-depth)); }
 .bay .cartPreview .back,
@@ -43,55 +38,30 @@
     var(--wall) 54% 92%,
     color-mix(in srgb, var(--resin) 80%, #fff3da) 100%);
 }
-.cartPreview .previewBack::before { display: none; }
 
-/* An independent depth-matched outline BEHIND the opaque housing.
-   The same perspective/rotation moves both without hiding the side walls. */
-.bay .foilLayer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+/* Overscan is identical to the WebGL frustum (120 x 96). */
+.bay .cartridgeSurface {
+  position:absolute; inset:-30% -10%; width:120%; height:160%;
+  max-width:none; pointer-events:none; visibility:hidden;
 }
-.bay .model.cartPreview { z-index: 1; }
-.foilPose .foilPlane {
-  position: absolute;
-  inset: -1.65cqw;
-  pointer-events: none;
-  overflow: hidden;
-  clip-path: polygon(
-    2.8% 0, 97.2% 0, 97.2% 2.5%, 98.7% 2.5%, 98.7% 5%, 100% 5%,
-    100% 87%, 98.7% 87%, 98.7% 89%, 94.2% 89%, 94.2% 97%,
-    92.8% 97%, 92.8% 100%, 7.2% 100%, 7.2% 97%, 5.8% 97%,
-    5.8% 89%, 1.3% 89%, 1.3% 87%, 0 87%, 0 5%, 1.3% 5%,
-    1.3% 2.5%, 2.8% 2.5%
-  );
+.bay[data-solid] .cartridgeSurface { visibility:visible; }
+.slot[data-flying] .bay .cartridgeSurface { visibility:hidden; }
+.bay .model.cartPreview { z-index:1; }
+.bay[data-solid] .model.cartPreview .face.front {
+  background:transparent; box-shadow:none; transform:translateZ(7.6cqw);
 }
-.foilPose .foilRear { transform: translateZ(calc(0px - var(--cart-half-depth))); }
-.foilPose .foilMiddle { transform: translateZ(0); }
-.foilPose .foilFront { transform: translateZ(var(--cart-half-depth)); }
-.foilPose .foilPlane > span {
-  position: absolute;
-  inset: 0 -65%;
-  background: linear-gradient(118deg,
-    #ffb715 0 32%, #ffc633 32% 38%, #ffdc72 38% 44%,
-    #ffeaa4 44% 48%, #fff8dc 48% 52%, #ffeaa4 52% 56%,
-    #ffdc72 56% 62%, #ffc633 62% 68%, #ffb715 68% 100%);
-  transform: translate3d(var(--foil-shift, 0%),0,0);
-  transition: transform 120ms ease-out;
+.bay[data-solid] .front::before,
+.bay[data-solid] .front .mouldGrooves { display:none; }
+.bay[data-solid] .front .mouldStamp {
+  left:40%; top:4%; width:20%; height:10%; background:none;
+  color:#29183199; box-shadow:none; text-shadow:0 .28cqw #fff6;
+  font-size:3.75cqw; font-weight:900; letter-spacing:.14em;
 }
-
-.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .foilLayer {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
+.bay:not([data-solid]) .model.cartPreview {
+  filter:drop-shadow(.7cqw 2.8cqw var(--rim));
 }
-.slot[data-flying="true"] .bay .foilLayer {
-  visibility: hidden;
-  transition: none;
+.slot:is(:hover,:focus-visible) .bay:not([data-solid]) .model.cartPreview {
+  filter:drop-shadow(.7cqw 2.8cqw var(--rim)) drop-shadow(0 0 .9cqw #ffb715);
 }
 .slot:hover .cartPreview .holo .seal { background-position: 0; transition: none; }
 
@@ -130,20 +100,28 @@
 /* More breathing room beside the cover and below the title. */
 .bay .model .front .inset,
 .model.flying .front .inset {
-  inset: 17.5% 8.5% 28%;
+  inset: 18% 8.5% 28%;
   border-radius: .65cqw .65cqw 0 0;
 }
 .bay .model .front .cartLabel,
 .model.flying .front .cartLabel {
-  inset: 72% 8.5% 15%;
+  inset: 72% 8.5% 15.5%;
   border-radius: 0 0 .65cqw .65cqw;
 }
 
 
-@media (hover: none) {
-  .slot:hover:not(:focus-visible) .bay .foilLayer { opacity: 0; }
+/* Solid lower connector and a raised lip around the printed label. */
+.model .edge.contacts:after {
+  inset: 24% 9%;
+  border: .85cqw solid #211929;
+  background: repeating-linear-gradient(90deg, #f8d277 0 1.2cqw, #4b372a 1.2cqw 1.85cqw);
+  box-shadow: inset 0 1.1cqw 1cqw #100d18a8;
 }
-@media (prefers-reduced-motion: reduce) {
-  .bay .model.cartPreview, .bay .foilLayer, .bay .foilPose,
-  .foilPose .foilPlane > span { transition: none; }
+.model .front .inset {
+  box-shadow: 0 -.36cqw .2cqw #21152880, 0 .36cqw .18cqw #fff6;
+}
+.slot .bay::before {
+  inset: 13% 0 -7%;
+  background: radial-gradient(ellipse at 50% 70%, #11091bea 0%, #11091ba8 46%, transparent 76%);
+  filter: none;
 }
