@@ -169,6 +169,9 @@ function watchCard(el:HTMLElement, change:(show:boolean)=>void) {
   return ()=>{observer?.unobserve(el);visible.delete(el);change(false);};
 }
 
+// At most one outgoing pose may animate alongside the hovered cartridge.
+// Older cards return directly to the cached neutral image.
+let returningCard: (() => void) | undefined;
 function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvasElement,
   color:string,moving:boolean) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -190,7 +193,9 @@ function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvas
     last=time;
     rx+=(targetX-rx)*blend;ry+=(targetY-ry)*blend;lift+=(targetLift-lift)*blend;
     const settled=Math.abs(rx-targetX)+Math.abs(ry-targetY)+Math.abs(lift-targetLift)<.09;
-    if(settled) {rx=targetX;ry=targetY;lift=targetLift;last=0;}
+    if(settled) {rx=targetX;ry=targetY;lift=targetLift;last=0;
+      if(returningCard===reset) returningCard=undefined;
+    }
     else schedule(draw);
     model.style.transform="perspective(310cqw) translateY("+(-lift)+"cqw) rotateX("+rx+"deg) rotateY("+ry+"deg)";
     if(paint && !failed) {
@@ -204,6 +209,7 @@ function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvas
   function point(e:PointerEvent) {
     if(e.pointerType==="touch" || button.dataset.flying) return;
     if(!hover) {
+      if(returningCard===reset) returningCard=undefined;
       hover=true;
       window.addEventListener("scroll",invalidate,true);
       window.addEventListener("resize",invalidate);
@@ -218,16 +224,23 @@ function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvas
     schedule(draw);
   }
   function leave() {
+    if (!hover) return;
+    if (returningCard && returningCard !== reset) returningCard();
+    returningCard=reset;
+    detachPointer();
+    schedule(draw);
+  }
+  function detachPointer() {
     if(!hover)return;
     hover=false;rect=null;
     window.removeEventListener("scroll",invalidate,true);
     window.removeEventListener("resize",invalidate);
-    schedule(draw);
   }
   function keyboard(){focus=button.matches(":focus-visible");schedule(draw);}
   function blur(){focus=false;schedule(draw);}
   function reset(){
-    leave();pending.delete(draw);focus=false;
+    if(returningCard===reset) returningCard=undefined;
+    detachPointer();pending.delete(draw);focus=false;
     rx=22;ry=-10;lift=0;last=0;
     model.style.removeProperty("transform");
     if(shown && paint && !failed) {
