@@ -47,8 +47,10 @@ function mould(outline:number[][]){
 let render:ReturnType<typeof mould>|undefined
 export function resin(node:HTMLCanvasElement,outline:number[][]){
  const model=node.previousElementSibling as HTMLElement
- const W=248,H=168,P=8
+ const W=248,H=168,P=12
  const pixel=document.createElement("canvas");pixel.width=W;pixel.height=H;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
+ const shine=document.createElement("canvas");shine.width=W;shine.height=H;shine.className="pixelOutline pixelShine";shine.setAttribute("aria-hidden","true");pixel.after(shine)
+ const sc=shine.getContext("2d")!
  const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=W;mask.height=H;const mc=mask.getContext("2d")!
  render??=mould(outline)
  let raf=0,active=false,visible=false
@@ -60,19 +62,21 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   render!(node,new DOMMatrix(css.transform),width,css.getPropertyValue('--resin').trim())
   mc.clearRect(0,0,W,H);mc.drawImage(node,P,P,W-2*P,H-2*P)
   const data=mc.getImageData(0,0,W,H),out=pc.createImageData(W,H)
-  for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++){
+  for(let y=7;y<H-7;y++)for(let x=7;x<W-7;x++){
    const i=(y*W+x)*4
    if(data.data[i+3]>127)continue
    let distance=99
-   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+   for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
     const d=dx*dx+dy*dy
     if(d<distance&&data.data[((y+dy)*W+x+dx)*4+3]>127)distance=d
    }
    if(distance<=2)out.data.set([47,40,51,255],i)
-   else if(distance<=5)out.data.set([255,183,21,255],i)
-   else if(distance<=9)out.data.set(y<H/2?[255,224,130,255]:[221,135,13,255],i)
+   else if(distance<=20)out.data.set([255,183,21,255],i)
+   else if(distance<=36)out.data.set(y<H/2?[255,224,130,255]:[221,135,13,255],i)
   }
   pc.putImageData(out,0,0)
+  sc.putImageData(out,0,0)
+  sc.save();sc.globalCompositeOperation='source-in';sc.fillStyle='#fff5bd';sc.fillRect(0,0,W,H);sc.restore()
   model.dataset.mould="yes"
   if(active)raf=requestAnimationFrame(draw)
  }
@@ -81,5 +85,5 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)stop()},{rootMargin:'140px'})
  observer.observe(node)
  model.addEventListener('transitionrun',start);model.addEventListener('transitionend',stop);model.addEventListener('transitioncancel',stop)
- return ()=>{pixel.remove();observer.disconnect();cancelAnimationFrame(raf);model.removeEventListener('transitionrun',start);model.removeEventListener('transitionend',stop);model.removeEventListener('transitioncancel',stop)}
+ return ()=>{pixel.remove();shine.remove();observer.disconnect();cancelAnimationFrame(raf);model.removeEventListener('transitionrun',start);model.removeEventListener('transitionend',stop);model.removeEventListener('transitioncancel',stop)}
 }
