@@ -17,6 +17,23 @@ import {
 } from "lucide-react";
 import { Game, states } from "./data";
 import "./cartridge.css";
+import stock from "./api/catalog/stock.json";
+
+// Built-in covers have a local offline copy, plus the original Steam asset ID.
+const demoTitles = ["ARC Raiders","Cyberpunk 2077","Elden Ring","Red Dead Redemption 2","Hollow Knight","Stardew Valley"];
+function screenshotSource(src:string) {
+  const local = /^\/art\/([0-5])-([1-3])\.jpg$/.exec(src);
+  const remote = local ? stock.find(item=>item.name===demoTitles[+local[1]])?.shots?.[+local[2]-1] : src;
+  if (!remote || !/^https:\/\/([a-z0-9-]+\.)*steamstatic\.com\//i.test(remote)) return src;
+  return remote.replace(/(\/ss_[a-f0-9]+)\.600x338(?=\.jpg(?:[?#]|$))/i,"$1.1920x1080");
+}
+
+function Screenshot({src,alt}:{src:string;alt:string}) {
+  const preferred=screenshotSource(src);
+  const [failed,fail]=useState(false);
+  return <img src={failed?src:preferred} alt={alt} decoding="async"
+    onError={preferred!==src && !failed ? ()=>fail(true) : undefined} />;
+}
 
 // Extruded polygon in a 100 × 60 × 14 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
@@ -376,7 +393,25 @@ export function Viewer({
     slot.dispatchEvent(new Event("cartreset"));
     dlg.showModal();
     const ease = (v:number) => v*v*(3-2*v);
+    function resizeSurface(width:number) {
+      if(surface.width===width) return;
+      surface.width=width;
+      surface.height=Math.round(width*.8);
+    }
+    function finishFrame() {
+      if(!useSolid || !paint || returning || disposed) return;
+      const width=Math.min(2160,Math.max(600,Math.ceil(stage.clientWidth*1.2*Math.min(2,window.devicePixelRatio || 1))));
+      if(surface.width===width) return;
+      resizeSurface(width);
+      try { paint(surface,color,0,180,0,false); }
+      catch { useSolid=false; delete stage.dataset.solid; }
+    }
+    const observer=new ResizeObserver(()=>{
+      if(progress===1) finishFrame();
+    });
+    observer.observe(stage);
     function run(back:boolean) {
+      resizeSurface(600);
       cancelAnimationFrame(frame);
       const from = bay!.getBoundingClientRect();
       stage.style.transform = "";
@@ -419,6 +454,7 @@ export function Viewer({
           (after.current || done)();
         } else {
           stage.style.transform="";
+          finishFrame();
           settle(true);
         }
       }
@@ -435,6 +471,7 @@ export function Viewer({
       run(true);
     };
     return () => {
+      observer.disconnect();
       disposed = true;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(frame);
@@ -468,51 +505,44 @@ export function Viewer({
         }
       }}
     >
-      <div className="stage">
+      <div className="stage" data-resting={ready || undefined}>
         <canvas className="flightSurface" width={600} height={480} aria-hidden="true" />
         <div ref={mesh} className="model flying" style={shellStyle(g)}>
           <Shell g={g} badge={pitch}>
             <div className="paper" inert={!ready || shot >= 0}>
               <div className="paperTop">
-                <h2>{g.name}</h2>
-                <b>
-                  {pitch||<><Star fill="currentColor" />{g.score ? g.score + " / 10" : "—"}</>}
-                </b>
+                <div>
+                  <h2>{g.name}</h2>
+                  <div className="gameEdition">{[g.genre,g.mode].filter(Boolean).join(" · ")}</div>
+                </div>
+                {pitch ? <b>{pitch}</b> : g.score ? <b><Star fill="currentColor"/>{g.score} / 10</b> : null}
               </div>
               <div className="metrics">
-                {(pitch?[["Релиз",g.year],["Жанр",g.genre]]:[
-                  ["Релиз", g.year],
-                  ["Время стримов", duration(g)],
-                  ["Последний стрим", last(g)],
-                  ["Статус", states[g.status]],
-                ]).map(([label, v]) => (
-                  <div key={label}>
-                    {label}
-                    <strong>{v || "—"}</strong>
-                  </div>
-                ))}
+                {[
+                  ["Релиз",g.year],
+                  ...(!pitch ? [["Статус",states[g.status]],["Время стримов",duration(g)],["Последний стрим",last(g)]] : [])
+                ].map(([label,v]) => v && v!=="—" ? (
+                  <div key={label}>{label}<strong>{v}</strong></div>
+                ) : null)}
               </div>
-              <div className="paperCopy"><p>{g.description || "Описание пока не добавлено."}</p>
-              {!pitch&&<div className="note">
-                <img src="/avatar.webp" alt="" />
-                <div>
-                  <b>TOB_BEE</b>
-                  <p>{g.note || "Комментария пока нет."}</p>
-                </div>
+              {(g.description || (!pitch && g.note)) && <div className="paperCopy">
+                {g.description && <p>{g.description}</p>}
+                {!pitch && g.note && <div className="note">
+                  <img src="/avatar.webp" alt="" />
+                  <div><b>TOB_BEE</b><p>{g.note}</p></div>
+                </div>}
               </div>}
-              </div>{!!pics.length && (
+              {!!pics.length && (
                 <div className="gallery">
-                  {pics.map((url, i) => (
-                    <button
-                      key={i}
-                      onClick={() => see(i)}
-                      aria-label={"Скриншот " + (i + 1)}
-                    >
-                      <img alt="" src={url} />
+                  {pics.map((url,i)=>(
+                    <button key={url+i} onClick={()=>see(i)} aria-label={"Увеличить скриншот "+(i+1)}>
+                      <Screenshot src={url} alt="" />
                     </button>
                   ))}
                 </div>
               )}
+              <div className="printFooter">
+                <span className="printMark">TOB_BEE</span>
               <div className="viewerButtons" hidden={!ready || shot >= 0}>
                 {play&&<button className="btn yellow" onClick={()=>close(play)}><Play/>Смотреть на BEE TV</button>}
                 {admin && (
@@ -527,11 +557,7 @@ export function Viewer({
                   </button>
                 )}
               </div>
-              {(g.mode || g.genre) && (
-                <div className="tagline">
-                  {[g.genre, g.mode].filter(Boolean).join(" · ")}
-                </div>
-              )}
+              </div>
             </div>
           </Shell>
         </div>
@@ -554,7 +580,7 @@ export function Viewer({
           >
             <ChevronLeft />
           </button>
-          <img src={pics[shot]} alt={"Скриншот " + (shot + 1)} />
+          <Screenshot key={pics[shot]} src={pics[shot]} alt={"Скриншот " + (shot + 1)} />
           <button
             aria-label="Следующий"
             onClick={(e) => {
