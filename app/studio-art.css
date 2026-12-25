@@ -1,0 +1,56 @@
+/* Register the light, edge fade and foreground to the 2089 × 753 painting.
+   Its subject (the space between the CRT and the bee) is at x = 63%. */
+.homeScreen .hero .studio.channelArtwork {
+  position:absolute;
+  inset:50% auto auto 65%;
+  transform:translate(-63%,-50%);
+  height:min(108%,34vw);
+  width:auto;
+  aspect-ratio:2089 / 753;
+  pointer-events:none;
+  background:none;
+  mask-image:none;
+  overflow:visible;
+}
+.homeScreen .hero .channelArtwork::before,
+.homeScreen .hero .channelArtwork::after {
+  content:"";
+  display:block;
+  position:absolute;
+  pointer-events:none;
+}
+.homeScreen .hero .channelArtwork::before {
+  /* Pool of reflected light, fading out well beyond the painted wall. */
+  inset:-12% -15% -9% 0;
+  background:
+    radial-gradient(ellipse 40% 14% at 57% 82%, #ff902b45, transparent),
+    radial-gradient(ellipse 45% 48% at 57% 50%, #be53344f, #a5404426 58%, transparent);
+}
+.homeScreen .hero .channelArtwork::after {
+  inset:0;
+  background:url(/bee-studio.png) center / 100% 100% no-repeat;
+  /* The first mask keeps the foreground solid. The second dissolves the
+     room into the sky. The last two feather the canvas edges together. */
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 850 306' preserveAspectRatio='none'%3E%3Cfilter id='soft'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cpath filter='url(%23soft)' fill='white' d='M326 241V205L343 188V149Q343 126 375 109L401 96Q414 88 428 92L503 110Q525 114 528 140V240L539 249L556 182Q536 122 571 101Q602 77 635 79Q682 67 721 101Q751 78 780 90L789 111Q816 147 805 203L798 257H416L359 266Z M628 9H749V40H628Z M315 258H742V274H315Z'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 35% 64% at 66% 53%, black 47%, #000c 68%, transparent 100%),
+    linear-gradient(90deg, transparent 26%, black 43%, black 87%, transparent 100%),
+    linear-gradient(transparent, black 13%, black 83%, transparent 100%);
+  mask-size:100% 100%;
+  mask-repeat:no-repeat;
+  mask-composite:add, intersect, intersect, add;
+}
+@media (max-aspect-ratio: 6/5) {
+  .homeScreen .hero .studio.channelArtwork {
+    left:64%;
+    height:min(104%,34vw);
+  }
+}
+@media (max-width:740px) {
+  .homeScreen .hero .studio.channelArtwork {
+    left:66.5%;
+    height:min(105%,31vw);
+  }
+  .homeScreen .hero .intro h1 { font-size:clamp(27px,8.5vw,54px); }
+  .homeScreen .hero .intro { padding-block:0; }
+}
