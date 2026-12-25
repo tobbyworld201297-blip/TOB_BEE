@@ -432,7 +432,7 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main className="wrap" key={page}>
+      <main className={"wrap"+(catalog?" homeScreen":"")} key={page}>
         {page==="archive" && d.announcement && (
           <aside>
             <Radio />
@@ -461,7 +461,7 @@ export default function Home() {
                 <h2>
                   Коллекция игр <span>{d.games.length}</span>
                 </h2>
-                <div className="filters">
+                </div><div className="libraryLayout"><div className="libraryControls"><div className="filters">
                   <label>
                     <Search />
                     <input
@@ -505,7 +505,6 @@ export default function Home() {
                     <Dices />
                   </button>
                 </div>
-              </div>
 <div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{setShelf(i);more(12)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
               {extra && (
                 <div className="filters ext">
@@ -545,7 +544,7 @@ export default function Home() {
                   </label>
                 </div>
               )}
-              {(q || filter !== -1 || genre || year) && (
+              </div><div className="libraryScroll">{(q || filter !== -1 || genre || year) && (
                 <button className="btn clear" onClick={reset}>
                   Найдено игр — {games.length} · Сбросить <X />
                 </button>
@@ -562,7 +561,7 @@ export default function Home() {
               {!games.length && (
                 <aside>{shelf===2?"На золотую полку попадают игры с оценкой 10 из 10.":shelf===3?"Здесь будут игры, которые выбрал чат.":"Игр пока нет. Попробуй другие фильтры."}<button className="btn" onClick={reset}>Все игры</button></aside>
               )}
-            </section>
+            </div></div></section>
           </>
         )}
         {page === "archive" && (
@@ -624,7 +623,7 @@ export default function Home() {
 {ballot}
           </section>
         )}
-{page!=="archive"&&<footer className="beeFooter">
+{!catalog&&page!=="archive"&&<footer className="beeFooter">
  <button className="btn" onClick={()=>window.scrollTo({top:0,behavior:motion?'smooth':'instant'})}>Наверх <ArrowUp/></button>
  </footer>}
  </main>
