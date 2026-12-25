@@ -47,8 +47,9 @@ function mould(outline:number[][]){
 let render:ReturnType<typeof mould>|undefined
 export function resin(node:HTMLCanvasElement,outline:number[][]){
  const model=node.previousElementSibling as HTMLElement
- const pixel=document.createElement("canvas");pixel.width=116;pixel.height=76;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
- const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=116;mask.height=76;const mc=mask.getContext("2d")!
+ const W=248,H=168,P=8
+ const pixel=document.createElement("canvas");pixel.width=W;pixel.height=H;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
+ const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=W;mask.height=H;const mc=mask.getContext("2d")!
  render??=mould(outline)
  let raf=0,active=false,visible=false
  function draw(){
@@ -57,20 +58,19 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   const css=getComputedStyle(model)
   const width=parseFloat(css.width)
   render!(node,new DOMMatrix(css.transform),width,css.getPropertyValue('--resin').trim())
-  mc.clearRect(0,0,116,76);mc.drawImage(node,0,0,116,76)
-  const data=mc.getImageData(0,0,116,76),out=pc.createImageData(116,76)
-  for(let y=4;y<72;y++)for(let x=4;x<112;x++){
-   const i=(y*116+x)*4
-   if(data.data[i+3]>100)continue
+  mc.clearRect(0,0,W,H);mc.drawImage(node,P,P,W-2*P,H-2*P)
+  const data=mc.getImageData(0,0,W,H),out=pc.createImageData(W,H)
+  for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++){
+   const i=(y*W+x)*4
+   if(data.data[i+3]>127)continue
    let distance=99
-   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
-    const d=Math.abs(dx)+Math.abs(dy)
-    if(d<distance&&data.data[((y+dy)*116+x+dx)*4+3]>100)distance=d
+   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const d=dx*dx+dy*dy
+    if(d<distance&&data.data[((y+dy)*W+x+dx)*4+3]>127)distance=d
    }
-   if(distance===1)out.data.set([47,40,51,255],i)
-   else if(distance===2)out.data.set([255,183,21,255],i)
-   else if(distance===3)out.data.set(y<38?[255,232,153,255]:[221,135,13,255],i)
-   else if(distance===4&&(x+y)%13<3)out.data.set([255,183,21,210],i)
+   if(distance<=2)out.data.set([47,40,51,255],i)
+   else if(distance<=5)out.data.set([255,183,21,255],i)
+   else if(distance<=9)out.data.set(y<H/2?[255,224,130,255]:[221,135,13,255],i)
   }
   pc.putImageData(out,0,0)
   model.dataset.mould="yes"
