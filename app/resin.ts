@@ -62,7 +62,7 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   // Specular foil band follows the actual tilt, never elapsed time.
   const shift=Math.max(-.55,Math.min(.55,pose.m13*1.35-pose.m23*.8))
   const slope=.48+pose.m23*.7
-  const gold=[[126,66,12],[196,112,16],[255,183,21],[255,218,101],[255,246,193],[255,255,231]]
+  const gold=[[255,183,21],[255,193,35],[255,207,65],[255,224,112],[255,241,172],[255,255,231]]
   
   mc.clearRect(0,0,W,H);mc.drawImage(node,P,P,W-2*P,H-2*P)
   const data=mc.getImageData(0,0,W,H),out=pc.createImageData(W,H)
