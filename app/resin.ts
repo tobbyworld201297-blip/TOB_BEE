@@ -11,12 +11,12 @@ function mould(outline:number[][]){
   part.position.set(x,y,z);part.userData.lum=lum;body.add(part);return part
  }
  for(const z of [-4.05,.42]){
-  const geo=new T.ExtrudeGeometry(shape,{depth:3.62,bevelSize:.85,bevelThickness:.52,bevelSegments:5})
+  const geo=new T.ExtrudeGeometry(shape,{depth:3.62,bevelSize:.38,bevelThickness:.32,bevelSegments:1})
   surface(geo,z<0?.68:1,0,0,z)
  }
  surface(new T.ExtrudeGeometry(shape,{depth:.48,bevelEnabled:false}),.15,0,0,-.24)
  function ridge(w:number,h:number,d:number,x:number,y:number,z:number,k:number){
-  surface(new RoundedBoxGeometry(w,h,d,1,.28),k,x,y,z)
+  surface(new RoundedBoxGeometry(w,h,d,1,.12),k,x,y,z)
  }
  ridge(90.4,39,.32,0,-1.7,4.42,.6)
  ridge(84,1.2,6.8,0,-29.9,0,.12)
