@@ -44,7 +44,6 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
  const model=node.previousElementSibling as HTMLElement
  const pixel=document.createElement("canvas");pixel.width=116;pixel.height=76;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
  const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=116;mask.height=76;const mc=mask.getContext("2d")!
- const offsets=[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]
  render??=mould(outline)
  let raf=0,active=false,visible=false
  function draw(){
@@ -55,10 +54,18 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   render!(node,new DOMMatrix(css.transform),width,css.getPropertyValue('--resin').trim())
   mc.clearRect(0,0,116,76);mc.drawImage(node,0,0,116,76)
   const data=mc.getImageData(0,0,116,76),out=pc.createImageData(116,76)
-  for(let y=2;y<74;y++)for(let x=2;x<114;x++){
+  for(let y=4;y<72;y++)for(let x=4;x<112;x++){
    const i=(y*116+x)*4
    if(data.data[i+3]>100)continue
-   if(offsets.some(([dx,dy])=>data.data[((y+dy)*116+x+dx)*4+3]>100))out.data.set([255,183,21,255],i)
+   let distance=99
+   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+    const d=Math.abs(dx)+Math.abs(dy)
+    if(d<distance&&data.data[((y+dy)*116+x+dx)*4+3]>100)distance=d
+   }
+   if(distance===1)out.data.set([47,40,51,255],i)
+   else if(distance===2)out.data.set([255,183,21,255],i)
+   else if(distance===3)out.data.set(y<38?[255,232,153,255]:[221,135,13,255],i)
+   else if(distance===4&&(x+y)%13<3)out.data.set([255,183,21,210],i)
   }
   pc.putImageData(out,0,0)
   model.dataset.mould="yes"
