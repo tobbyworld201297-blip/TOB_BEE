@@ -8,37 +8,58 @@
 .homeScreen .slot,
 .homeScreen .slot:is(:hover, :focus-visible) { z-index: 1; }
 
-/* The shelf is a flat, prepainted CSS card with a solid offset housing.
-   Only the open viewer builds the 12 side walls and reverse face. */
-.bay .model.cartPreview {
-  transform-style: flat;
-  isolation: isolate;
-  transform: perspective(310cqw) rotateX(14deg) rotateY(-4deg);
+/* A closed three-dimensional CSS extrusion: two shell halves, twelve
+   outward-facing walls and actual Z depth. All wall lighting is baked into
+   static gradients; no per-wall filters or software rasterizer. */
+.bay .model.cartPreview,
+.model.flying,
+.bay .foilPose {
+  --cart-half-depth: 6cqw;
+  --cart-depth: 12cqw;
+}
+.bay .model.cartPreview,
+.bay .foilPose {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: perspective(310cqw) rotateX(22deg) rotateY(-10deg);
   transition: transform 155ms cubic-bezier(.2,.65,.3,1);
+  pointer-events: none;
 }
 .bay .model.cartPreview[data-warm="true"] { will-change: transform; }
 .bay .model.cartPreview[style*="hidden"] { transition: none; }
-.bay .cartPreview .face.front {
-  transform: none;
-  z-index: 2;
-  backface-visibility: visible;
+.bay .cartPreview .front,
+.model.flying .front { transform: translateZ(var(--cart-half-depth)); }
+.bay .cartPreview .back,
+.model.flying .back { transform: rotateY(180deg) translateZ(var(--cart-half-depth)); }
+.bay .cartPreview .edge,
+.model.flying .edge {
+  height: var(--cart-depth);
+  backface-visibility: hidden;
+  --wall: color-mix(in srgb, var(--resin) var(--wall-light, 67%), #251a30);
+  background: linear-gradient(to bottom,
+    var(--rim) 0%, var(--wall) 7% 42%,
+    #201526 43% 48%, var(--rim) 49% 53%,
+    var(--wall) 54% 92%,
+    color-mix(in srgb, var(--resin) 80%, #fff3da) 100%);
 }
-.cartPreview .cartDepth {
+.cartPreview .previewBack::before { display: none; }
+
+/* An independent depth-matched outline BEHIND the opaque housing.
+   The same perspective/rotation moves both without hiding the side walls. */
+.bay .foilLayer {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  transform: translate(.9cqw, 2.5cqw);
-  background: linear-gradient(155deg, var(--shade) 0%, var(--shade) 56%,
-    var(--rim) 81%, #1a1120 100%);
-}
-
-/* A single clipped foil under both housing layers. Its specular band shifts
-   via transform on a small gradient layer, without animating a painted
-   background-position or maintaining a second 3D object. */
-.cartPreview .previewFoil {
-  position: absolute;
-  inset: -1.65cqw -2.55cqw -4.15cqw -1.65cqw;
   z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+}
+.bay .model.cartPreview { z-index: 1; }
+.foilPose .foilPlane {
+  position: absolute;
+  inset: -1.65cqw;
   pointer-events: none;
   overflow: hidden;
   clip-path: polygon(
@@ -48,31 +69,30 @@
     5.8% 89%, 1.3% 89%, 1.3% 87%, 0 87%, 0 5%, 1.3% 5%,
     1.3% 2.5%, 2.8% 2.5%
   );
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
 }
-.cartPreview .previewFoil > span {
+.foilPose .foilRear { transform: translateZ(calc(0px - var(--cart-half-depth))); }
+.foilPose .foilMiddle { transform: translateZ(0); }
+.foilPose .foilFront { transform: translateZ(var(--cart-half-depth)); }
+.foilPose .foilPlane > span {
   position: absolute;
   inset: 0 -65%;
   background: linear-gradient(118deg,
     #ffb715 0 32%, #ffc633 32% 38%, #ffdc72 38% 44%,
     #ffeaa4 44% 48%, #fff8dc 48% 52%, #ffeaa4 52% 56%,
     #ffdc72 56% 62%, #ffc633 62% 68%, #ffb715 68% 100%);
-  transform: translate3d(0,0,0);
+  transform: translate3d(var(--foil-shift, 0%),0,0);
   transition: transform 120ms ease-out;
 }
 
-.slot:is(:hover, :focus-visible):not([data-flying="true"]) .cartPreview .previewFoil {
+.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .foilLayer {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
 }
-.slot[data-flying="true"] .cartPreview .previewFoil {
+.slot[data-flying="true"] .bay .foilLayer {
   visibility: hidden;
   transition: none;
 }
-/* The foil is the interactive highlight; keep the small seal prepainted. */
 .slot:hover .cartPreview .holo .seal { background-position: 0; transition: none; }
 
 /* Shadows remain independent of the foil and the transformed body. */
@@ -121,9 +141,9 @@
 
 
 @media (hover: none) {
-  .slot:hover:not(:focus-visible) .cartPreview .previewFoil { opacity: 0; }
+  .slot:hover:not(:focus-visible) .bay .foilLayer { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bay .model.cartPreview, .cartPreview .previewFoil,
-  .cartPreview .previewFoil > span { transition: none; }
+  .bay .model.cartPreview, .bay .foilLayer, .bay .foilPose,
+  .foilPose .foilPlane > span { transition: none; }
 }
