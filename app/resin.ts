@@ -18,7 +18,7 @@ function mould(outline:number[][]){
  function ridge(w:number,h:number,d:number,x:number,y:number,z:number,k:number){
   surface(new RoundedBoxGeometry(w,h,d,1,.28),k,x,y,z)
  }
- ridge(90.4,47.5,.67,0,2.7,4.42,.6)
+ ridge(90.4,39,.32,0,-1.7,4.42,.6)
  ridge(74,.66,4.3,0,-30,0,.16)
  const canvas=document.createElement('canvas'),renderer=software(canvas,116,76),cam=new T.OrthographicCamera()
  renderer.setSize(413,271,false)
@@ -42,6 +42,9 @@ function mould(outline:number[][]){
 let render:ReturnType<typeof mould>|undefined
 export function resin(node:HTMLCanvasElement,outline:number[][]){
  const model=node.previousElementSibling as HTMLElement
+ const pixel=document.createElement("canvas");pixel.width=116;pixel.height=76;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
+ const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=116;mask.height=76;const mc=mask.getContext("2d")!
+ const offsets=[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]
  render??=mould(outline)
  let raf=0,active=false,visible=false
  function draw(){
@@ -50,6 +53,14 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   const css=getComputedStyle(model)
   const width=parseFloat(css.width)
   render!(node,new DOMMatrix(css.transform),width,css.getPropertyValue('--resin').trim())
+  mc.clearRect(0,0,116,76);mc.drawImage(node,0,0,116,76)
+  const data=mc.getImageData(0,0,116,76),out=pc.createImageData(116,76)
+  for(let y=2;y<74;y++)for(let x=2;x<114;x++){
+   const i=(y*116+x)*4
+   if(data.data[i+3]>100)continue
+   if(offsets.some(([dx,dy])=>data.data[((y+dy)*116+x+dx)*4+3]>100))out.data.set([255,183,21,255],i)
+  }
+  pc.putImageData(out,0,0)
   model.dataset.mould="yes"
   if(active)raf=requestAnimationFrame(draw)
  }
@@ -58,5 +69,5 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)stop()},{rootMargin:'140px'})
  observer.observe(node)
  model.addEventListener('transitionrun',start);model.addEventListener('transitionend',stop);model.addEventListener('transitioncancel',stop)
- return ()=>{observer.disconnect();cancelAnimationFrame(raf);model.removeEventListener('transitionrun',start);model.removeEventListener('transitionend',stop);model.removeEventListener('transitioncancel',stop)}
+ return ()=>{pixel.remove();observer.disconnect();cancelAnimationFrame(raf);model.removeEventListener('transitionrun',start);model.removeEventListener('transitionend',stop);model.removeEventListener('transitioncancel',stop)}
 }
