@@ -1825,3 +1825,9 @@ header{background:#2f2833b8;backdrop-filter:blur(12px)}
 .bay .inset img,.flying .inset img{border-radius:.35cqw .35cqw 0 0}
 .bay .cartLabel,.flying .cartLabel{border-radius:0 0 .65cqw .65cqw}
 .mouldStamp{border-radius:0}
+
+/* Match the padded outline canvas to the unpadded resin render. */
+.pixelOutline{left:-12%;top:-20%;width:124%;height:140%}
+.homeScreen .slot,.homeScreen .bay{overflow:visible}
+.homeScreen .slot:hover,.homeScreen .slot:focus-visible{z-index:3}
+.homeScreen .libraryScroll{padding:18px 22px 36px}
