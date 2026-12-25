@@ -19,7 +19,7 @@ import {
 import { Game, states } from "./data";
 import "./cartridge.css";
 
-// Extruded polygon in a 100 × 60 × 9 object space. Its rim follows each
+// Extruded polygon in a 100 × 60 × 12 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
 const points:number[][]=[[2,0],[98,0],[100,2],[100,53],[94,53],[94,59],[93,60],[7,60],[6,59],[6,53],[0,53],[0,2]]
 const outline =
@@ -31,6 +31,7 @@ const rim = points.map(([x, y], i) => {
     dx = nx - x,
     dy = ny - y;
   const a = Math.atan2(dy, dx);
+  const wallLight = Math.round(67 + 13 * Math.cos(a) - 10 * Math.sin(a));
   return (
     <i
       className={"edge edge" + i + (y===60&&ny===60?" contacts":"")}
@@ -39,10 +40,9 @@ const rim = points.map(([x, y], i) => {
         width: Math.hypot(dx, dy) + 0.12 + "%",
         left: x + "%",
         top: (y / 60) * 100 + "%",
-        transform: "translateZ(-4.5cqw) rotateZ(" + a + "rad) rotateX(90deg)",
-        filter:
-          "brightness(" + (1 + 0.25 * Math.cos(a) - 0.12 * Math.sin(a)) + ")",
-      }}
+        transform: "translateZ(calc(0px - var(--cart-half-depth))) rotateZ(" + a + "rad) rotateX(90deg)",
+        "--wall-light": wallLight + "%",
+      } as CSSProperties}
     />
   );
 });
@@ -169,7 +169,7 @@ export function Slot({
   moving: boolean;
 }) {
   const model = useRef<HTMLDivElement>(null);
-  const foil = useRef<HTMLSpanElement>(null);
+  const foil = useRef<HTMLDivElement>(null);
   const input = useRef({ frame: 0, rect: null as DOMRect | null, x: 0, y: 0, lastX: NaN, lastY: NaN });
 
   useEffect(() => {
@@ -192,6 +192,7 @@ export function Slot({
     state.lastX = state.lastY = NaN;
     model.current?.style.removeProperty("transform");
     foil.current?.style.removeProperty("transform");
+    foil.current?.style.removeProperty("--foil-shift");
   }, [moving]);
 
   function point(e: ReactPointerEvent<HTMLButtonElement>, entering = false) {
@@ -211,16 +212,18 @@ export function Slot({
       if (!object || !b || !b.width || !b.height) return;
       const x = Math.max(-1, Math.min(1, (state.x - b.left) / b.width * 2 - 1));
       const y = Math.max(-1, Math.min(1, (state.y - b.top) / b.height * 2 - 1));
-      // Only composite the already-painted preview, once per display frame.
-      const rx = Math.round((10 - y * 5) * 10) / 10;
-      const ry = Math.round(x * 7 * 10) / 10;
+      // Composite the already-painted solid shell, once per display frame.
+      const rx = Math.round((20 - y * 8) * 10) / 10;
+      const ry = Math.round((x * 15 - 5) * 10) / 10;
       if (rx === state.lastX && ry === state.lastY) return;
       state.lastX = rx;
       state.lastY = ry;
-      object.style.transform = "perspective(310cqw) translate3d(0,-1.6cqw,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+      const pose = "perspective(310cqw) translate3d(0,-1.6cqw,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+      object.style.transform = pose;
       if (foil.current) {
         const shift = Math.round((x * 19 - y * 10) * 2) / 2;
-        foil.current.style.transform = "translate3d(" + shift + "%,0,0)";
+        foil.current.style.transform = pose;
+        foil.current.style.setProperty("--foil-shift", shift + "%");
       }
     });
   }
@@ -232,6 +235,7 @@ export function Slot({
     state.lastX = state.lastY = NaN;
     model.current?.style.removeProperty("transform");
     foil.current?.style.removeProperty("transform");
+    foil.current?.style.removeProperty("--foil-shift");
   }
 
   return (
@@ -251,9 +255,16 @@ export function Slot({
     >
       <div className="bay" data-bay={g.id}>
         <div ref={model} className="model cartPreview" style={shellStyle(g)}>
-          <div className="previewFoil" aria-hidden="true"><span ref={foil}/></div>
-          <div className="cartDepth" style={{ clipPath: outline }} aria-hidden="true"/>
+          {rim}
           <CartridgeFront g={g} badge={badge} preview />
+          <div className="face back previewBack" style={{ clipPath: outline }} aria-hidden="true"/>
+        </div>
+        <div className="foilLayer" aria-hidden="true">
+          <div ref={foil} className="foilPose">
+            <div className="foilPlane foilRear"><span /></div>
+            <div className="foilPlane foilMiddle"><span /></div>
+            <div className="foilPlane foilFront"><span /></div>
+          </div>
         </div>
       </div>
     </button>
@@ -311,9 +322,11 @@ export function Viewer({
       (Math.asin(Math.max(-1, Math.min(1, pose.m23))) * 180) / Math.PI;
     const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
     old.style.visibility = "hidden";
-    old.style.removeProperty("transform");
-    old.querySelector<HTMLElement>(".previewFoil > span")?.style.removeProperty("transform");
     slot.dataset.flying = "true";
+    old.style.removeProperty("transform");
+    const halo = bay.querySelector<HTMLElement>(".foilPose");
+    halo?.style.removeProperty("transform");
+    halo?.style.removeProperty("--foil-shift");
     slot.removeAttribute("data-pointing");
     dlg.showModal();
     let animation: Animation | undefined,
@@ -356,8 +369,8 @@ export function Viewer({
             dy * (1 - fly) +
             pose.m42 * hover -
             arc * Math.min(75, innerHeight * 0.085);
-        const rx = 14 * (1 - fly) + 12 * arc + (pitch - 14) * hover,
-          ry = 180 * spin - 4 * (1-fly) + (angle+4) * hover;
+        const rx = 22 * (1 - fly) + 12 * arc + (pitch - 22) * hover,
+          ry = 180 * spin - 10 * (1-fly) + (angle+10) * hover;
         return {
           transform:
             "translate3d(" +
