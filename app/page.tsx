@@ -285,7 +285,7 @@ export default function Home() {
         }
       >
         {arr.map((g) => (
-          <Slot key={g.id} recordings={recorded.find(r=>r.game?.id===g.id)?.tapes.length} g={g} moving={motion} onPick={() => {if(!g.id.startsWith("preview-"))setView(g)}} />
+          <Slot key={g.id} g={g} moving={motion} onPick={() => {if(!g.id.startsWith("preview-"))setView(g)}} />
         ))}
       </div>
     );
