@@ -1831,3 +1831,11 @@ header{background:#2f2833b8;backdrop-filter:blur(12px)}
 .homeScreen .slot,.homeScreen .bay{overflow:visible}
 .homeScreen .slot:hover,.homeScreen .slot:focus-visible{z-index:3}
 .homeScreen .libraryScroll{padding:18px 22px 36px}
+
+/* Branded pixel cursor; preserve native text editing and disabled states. */
+@media (hover:hover) and (pointer:fine){
+body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23201923%22%20d%3D%22M1%200h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v3H7v2h1v3H4v-3H3v-2H1z%22%2F%3E%3Cpath%20fill%3D%22%23ffb715%22%20d%3D%22M2%202h1v1h1v1h1v1h1v1h1v1h1v1h1v1H6v3h1v3H5v-3H4v-2H2z%22%2F%3E%3Cpath%20fill%3D%22%23ffe5a0%22%20d%3D%22M2%202h1v1h1v1h1v1h1v1H5V5H4V4H3v5H2z%22%2F%3E%3C%2Fsvg%3E") 3 2,auto}
+a,button,summary,select,label:has(input[type=checkbox]),[role=button],.slot{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23201923%22%20d%3D%22M5%200h4v5h2v1h3v2h1v5h-2v3H5v-2H3v-3H1V7h4z%22%2F%3E%3Cpath%20fill%3D%22%23ffb715%22%20d%3D%22M6%201h2v7h1V6h2v3h1V7h1v2h1v3h-2v3H6v-2H4v-3H2V8h2v2h2z%22%2F%3E%3Cpath%20fill%3D%22%23ffe5a0%22%20d%3D%22M6%201h1v8H6zM3%208h1v2H3z%22%2F%3E%3C%2Fsvg%3E") 13 2,pointer}
+input:not([type=checkbox]):not([type=button]),textarea,[contenteditable=true]{cursor:text}
+button:disabled,select:disabled{cursor:not-allowed}
+}
