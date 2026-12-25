@@ -47,7 +47,7 @@ function mould(outline:number[][]){
 let render:ReturnType<typeof mould>|undefined
 export function resin(node:HTMLCanvasElement,outline:number[][]){
  const model=node.previousElementSibling as HTMLElement
- const W=248,H=168,P=12
+ const W=164,H=112,P=8
  const pixel=document.createElement("canvas");pixel.width=W;pixel.height=H;pixel.className="pixelOutline";pixel.setAttribute("aria-hidden","true");node.after(pixel)
  const pc=pixel.getContext("2d")!;const mask=document.createElement("canvas");mask.width=W;mask.height=H;const mc=mask.getContext("2d")!
  render??=mould(outline)
@@ -66,20 +66,20 @@ export function resin(node:HTMLCanvasElement,outline:number[][]){
   
   mc.clearRect(0,0,W,H);mc.drawImage(node,P,P,W-2*P,H-2*P)
   const data=mc.getImageData(0,0,W,H),out=pc.createImageData(W,H)
-  for(let y=7;y<H-7;y++)for(let x=7;x<W-7;x++){
+  for(let y=5;y<H-5;y++)for(let x=5;x<W-5;x++){
    const i=(y*W+x)*4
    if(data.data[i+3]>127)continue
    let distance=99
-   for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
-    const d=dx*dx+dy*dy
+   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+    const d=Math.abs(dx)+Math.abs(dy)
     if(d<distance&&data.data[((y+dy)*W+x+dx)*4+3]>127)distance=d
    }
-   if(distance<=2)out.data.set([47,40,51,255],i)
-   else if(distance<=36){
+   if(distance<=1)out.data.set([47,40,51,255],i)
+   else if(distance<=4){
     const u=(x/W-.5)+(y/H-.5)*slope-shift
     const light=Math.max(0,1-Math.abs(u)*3.1)
     const level=Math.min(5,Math.floor(light*5.99))
-    const rgb=gold[distance<=20?Math.max(1,level):Math.max(0,level-1)]
+    const rgb=gold[distance<=3?Math.max(1,level):Math.max(0,level-1)]
     out.data.set([...rgb,255],i)
    }
   }
