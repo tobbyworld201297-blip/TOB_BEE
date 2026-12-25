@@ -171,8 +171,14 @@ export function Slot({
     >
       <div className="bay" data-bay={g.id}>
         <div className="model" style={shellStyle(g)}>
-          <span className="cartFoil" aria-hidden="true" />
           <Shell g={g} badge={badge}/>
+        </div>
+        <div className="foilLayer" aria-hidden="true">
+          <div className="model cartHalo">
+            <span className="foilPlane" />
+            <span className="foilPlane" />
+            <span className="foilPlane" />
+          </div>
         </div>
       </div>
     </button>
