@@ -47,12 +47,12 @@
 .bay[data-solid] .cartridgeSurface { visibility:visible; }
 .slot[data-flying] .bay .cartridgeSurface { visibility:hidden; }
 .bay .model.cartPreview { z-index:1; }
-.bay[data-solid] .model.cartPreview .face.front {
+:is(.bay,.stage)[data-solid] .model .face.front {
   background:transparent; box-shadow:none; transform:translateZ(7.6cqw);
 }
-.bay[data-solid] .front::before,
-.bay[data-solid] .front .mouldGrooves { display:none; }
-.bay[data-solid] .front .mouldStamp {
+:is(.bay,.stage)[data-solid] .front::before,
+:is(.bay,.stage)[data-solid] .front .mouldGrooves { display:none; }
+:is(.bay,.stage)[data-solid] .front .mouldStamp {
   left:40%; top:4%; width:20%; height:10%; background:none;
   color:#29183199; box-shadow:none; text-shadow:0 .28cqw #fff6;
   font-size:3.75cqw; font-weight:900; letter-spacing:.14em;
@@ -124,4 +124,22 @@
   inset: 13% 0 -7%;
   background: radial-gradient(ellipse at 50% 70%, #11091bea 0%, #11091ba8 46%, transparent 76%);
   filter: none;
+}
+
+/* Both views project the printed artwork over the very same WebGL shell. */
+.stage .flightSurface {
+  position:absolute; inset:-30% -10%; width:120%; height:160%;
+  max-width:none; pointer-events:none; visibility:hidden;
+}
+.stage[data-solid] .flightSurface { visibility:visible; }
+.stage[data-solid] .flying { z-index:1; }
+.stage[data-solid] .flying .edge,
+.stage[data-solid] .back::before { display:none; }
+.stage[data-solid] .flying .back {
+  background:transparent; box-shadow:none;
+  transform:rotateY(180deg) translateZ(7.36cqw);
+}
+@media(max-width:740px) and (orientation:portrait) {
+  .theater.reading .stage .flightSurface { visibility:hidden; }
+  .theater.reading .stage[data-solid] .back { background:var(--resin); }
 }
