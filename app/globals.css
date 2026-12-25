@@ -1883,9 +1883,3 @@ input:not([type]),input:is([type=text],[type=search],[type=email],[type=password
 [data-cursor="progress"]{cursor:var(--bee-cursor-progress)!important}
 }
 
-/* A travelling specular glint, clipped to the actual pixel silhouette. */
-@property --bee-glint-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
-.pixelOutline.pixelShine{z-index:3;opacity:0;mask-image:conic-gradient(from var(--bee-glint-angle) at 50% 50%,transparent 0deg,transparent 290deg,#0005 315deg,#000 340deg,transparent 360deg);animation:beeContourGlint 2.8s linear infinite paused}
-.slot:hover .pixelShine,.slot:focus-visible .pixelShine{opacity:1;animation-play-state:running}
-@keyframes beeContourGlint{to{--bee-glint-angle:360deg}}
-@media(prefers-reduced-motion:reduce){.pixelOutline.pixelShine{animation:none;opacity:0!important}}
