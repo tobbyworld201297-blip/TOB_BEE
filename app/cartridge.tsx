@@ -1,10 +1,12 @@
 "use client";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   ReactNode,
   CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   X,
@@ -88,11 +90,9 @@ function shellStyle(g: Game) {
     "--resin": Number(g.score)===10?"#ffbf2e": finishes[builtIn ? Number(builtIn[1]) : seed % finishes.length],
   } as CSSProperties;
 }
-export function Shell({ g, children, badge }: {badge?:string; g: Game; children?: ReactNode }) {
+function CartridgeFront({ g, badge, preview = false }: { g: Game; badge?: string; preview?: boolean }) {
   const cover = g.cover.match(/^\/g([0-5])\.webp$/);
   return (
-    <>
-      {rim}
       <div className={"face front"+(Number(g.score)===10?" gold":"")+(g.chat?" holo":"")} style={{ clipPath: outline }}>
         {(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
         
@@ -104,6 +104,8 @@ export function Shell({ g, children, badge }: {badge?:string; g: Game; children?
             }
             alt=""
             draggable={false}
+            loading={preview ? "lazy" : undefined}
+            decoding="async"
             onError={(e) => (e.currentTarget.src = "/logo.webp")}
           />
         </div>
@@ -126,12 +128,35 @@ export function Shell({ g, children, badge }: {badge?:string; g: Game; children?
         </div>
         
       </div>
+  );
+}
+
+export function Shell({ g, children, badge }: {badge?:string; g: Game; children?: ReactNode }) {
+  return (
+    <>
+      {rim}
+      <CartridgeFront g={g} badge={badge} />
       <div className="face back" style={{ clipPath: outline }}>
-        
         {children}
       </div>
     </>
   );
+}
+
+// One observer for all collection cards. Promote only visible previews before
+// the pointer reaches them, rather than building 3D layers on every hover.
+let previewObserver: IntersectionObserver | undefined;
+function observePreview(node: HTMLElement) {
+  if (typeof IntersectionObserver === "undefined") return () => {};
+  previewObserver ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const el = entry.target as HTMLElement;
+      if (entry.isIntersecting) el.dataset.warm = "true";
+      else delete el.dataset.warm;
+    }
+  }, { rootMargin: "100px" });
+  previewObserver.observe(node);
+  return () => previewObserver?.unobserve(node);
 }
 export function Slot({
   g,
@@ -143,42 +168,92 @@ export function Slot({
   onPick: () => void;
   moving: boolean;
 }) {
+  const model = useRef<HTMLDivElement>(null);
+  const foil = useRef<HTMLSpanElement>(null);
+  const input = useRef({ frame: 0, rect: null as DOMRect | null, x: 0, y: 0, lastX: NaN, lastY: NaN });
+
+  useEffect(() => {
+    const node = model.current;
+    const state = input.current;
+    if (!node) return;
+    const unobserve = observePreview(node);
+    return () => {
+      unobserve();
+      cancelAnimationFrame(state.frame);
+      state.frame = 0;
+    };
+  }, []);
+  useEffect(() => {
+    if (moving) return;
+    const state = input.current;
+    cancelAnimationFrame(state.frame);
+    state.frame = 0;
+    state.rect = null;
+    state.lastX = state.lastY = NaN;
+    model.current?.style.removeProperty("transform");
+    foil.current?.style.removeProperty("transform");
+  }, [moving]);
+
+  function point(e: ReactPointerEvent<HTMLButtonElement>, entering = false) {
+    if (!moving || e.pointerType === "touch" || e.currentTarget.dataset.flying) return;
+    const state = input.current;
+    if (entering || !state.rect) {
+      state.rect = e.currentTarget.getBoundingClientRect();
+      state.lastX = state.lastY = NaN;
+    }
+    state.x = e.clientX;
+    state.y = e.clientY;
+    if (state.frame) return;
+    state.frame = requestAnimationFrame(() => {
+      state.frame = 0;
+      const b = state.rect;
+      const object = model.current;
+      if (!object || !b || !b.width || !b.height) return;
+      const x = Math.max(-1, Math.min(1, (state.x - b.left) / b.width * 2 - 1));
+      const y = Math.max(-1, Math.min(1, (state.y - b.top) / b.height * 2 - 1));
+      // Only composite the already-painted preview, once per display frame.
+      const rx = Math.round((10 - y * 5) * 10) / 10;
+      const ry = Math.round(x * 7 * 10) / 10;
+      if (rx === state.lastX && ry === state.lastY) return;
+      state.lastX = rx;
+      state.lastY = ry;
+      object.style.transform = "perspective(310cqw) translate3d(0,-1.6cqw,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
+      if (foil.current) {
+        const shift = Math.round((x * 19 - y * 10) * 2) / 2;
+        foil.current.style.transform = "translate3d(" + shift + "%,0,0)";
+      }
+    });
+  }
+  function release() {
+    const state = input.current;
+    cancelAnimationFrame(state.frame);
+    state.frame = 0;
+    state.rect = null;
+    state.lastX = state.lastY = NaN;
+    model.current?.style.removeProperty("transform");
+    foil.current?.style.removeProperty("transform");
+  }
+
   return (
     <button
       className="slot"
       aria-label={g.name}
       title={g.name + " · " + (badge||states[g.status])}
-      onClick={onPick}
-      onPointerLeave={(e) => {
-        const node = e.currentTarget;
-        node.removeAttribute("data-pointing");
-        node.style.removeProperty("--tiltX");
-        node.style.removeProperty("--tiltY");
-        node.style.removeProperty("--foil-x");
+      onClick={() => {
+        cancelAnimationFrame(input.current.frame);
+        input.current.frame = 0;
+        onPick();
       }}
-      onPointerMove={(e) => {
-        if (!moving || e.pointerType === "touch") return;
-        const node = e.currentTarget;
-        const b = node.getBoundingClientRect();
-        if (!b.width || !b.height) return;
-        const x = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1));
-        const y = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1));
-        node.dataset.pointing = "true";
-        node.style.setProperty("--tiltX", (10 - y * 6) + "deg");
-        node.style.setProperty("--tiltY", (x * 8) + "deg");
-        node.style.setProperty("--foil-x", (50 + x * 32 - y * 15) + "%");
-      }}
+      onPointerEnter={(e) => point(e, true)}
+      onPointerMove={(e) => point(e)}
+      onPointerLeave={release}
+      onPointerCancel={release}
     >
       <div className="bay" data-bay={g.id}>
-        <div className="model" style={shellStyle(g)}>
-          <Shell g={g} badge={badge}/>
-        </div>
-        <div className="foilLayer" aria-hidden="true">
-          <div className="model cartHalo">
-            <span className="foilPlane" />
-            <span className="foilPlane" />
-            <span className="foilPlane" />
-          </div>
+        <div ref={model} className="model cartPreview" style={shellStyle(g)}>
+          <div className="previewFoil" aria-hidden="true"><span ref={foil}/></div>
+          <div className="cartDepth" style={{ clipPath: outline }} aria-hidden="true"/>
+          <CartridgeFront g={g} badge={badge} preview />
         </div>
       </div>
     </button>
@@ -236,6 +311,8 @@ export function Viewer({
       (Math.asin(Math.max(-1, Math.min(1, pose.m23))) * 180) / Math.PI;
     const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
     old.style.visibility = "hidden";
+    old.style.removeProperty("transform");
+    old.querySelector<HTMLElement>(".previewFoil > span")?.style.removeProperty("transform");
     slot.dataset.flying = "true";
     slot.removeAttribute("data-pointing");
     dlg.showModal();
