@@ -1,41 +1,46 @@
-/* Lightweight cartridge: CSS planes, no per-card canvas or render loop.
-   Keep the same front/back geometry in the grid and the expanded viewer. */
-.bay .model {
-  transition: transform 190ms cubic-bezier(.2,.65,.3,1);
+/* Stable boundaries: no inherited text-color tween or z-index change
+   when a pointer crosses between neighboring cards. */
+.slot {
+  contain: layout style;
+  transition: none;
 }
+.slot:enabled:hover { color: inherit; }
+.homeScreen .slot,
+.homeScreen .slot:is(:hover, :focus-visible) { z-index: 1; }
 
-.moving .slot[data-pointing]:hover .bay .model {
-  transform: perspective(310cqw) translateY(-1.6cqw)
-    rotateX(var(--tiltX, 10deg)) rotateY(var(--tiltY, 0deg));
+/* The shelf is a flat, prepainted CSS card with a solid offset housing.
+   Only the open viewer builds the 12 side walls and reverse face. */
+.bay .model.cartPreview {
+  transform-style: flat;
+  isolation: isolate;
+  transform: perspective(310cqw) rotateX(14deg) rotateY(-4deg);
+  transition: transform 155ms cubic-bezier(.2,.65,.3,1);
 }
-
-/* The foil is a separate, lower stacking layer. The main body and its
-   side walls always paint above it, regardless of tilt. Three CSS silhouette
-   planes follow the thickness of the cartridge; none is attached to its face. */
-.bay .foilLayer {
+.bay .model.cartPreview[data-warm="true"] { will-change: transform; }
+.bay .model.cartPreview[style*="hidden"] { transition: none; }
+.bay .cartPreview .face.front {
+  transform: none;
+  z-index: 2;
+  backface-visibility: visible;
+}
+.cartPreview .cartDepth {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  transform: translate(.9cqw, 2.5cqw);
+  background: linear-gradient(155deg, var(--shade) 0%, var(--shade) 56%,
+    var(--rim) 81%, #1a1120 100%);
+}
+
+/* A single clipped foil under both housing layers. Its specular band shifts
+   via transform on a small gradient layer, without animating a painted
+   background-position or maintaining a second 3D object. */
+.cartPreview .previewFoil {
+  position: absolute;
+  inset: -1.65cqw -2.55cqw -4.15cqw -1.65cqw;
   z-index: 0;
   pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 140ms ease-out, visibility 0s linear 140ms;
-}
-
-.bay .model.cartHalo {
-  transform: perspective(310cqw) rotateX(14deg) rotateY(-4deg)
-    scale3d(1.045, 1.07, 1.08);
-}
-.moving .slot[data-pointing]:hover .bay .model.cartHalo {
-  transform: perspective(310cqw) translateY(-1.6cqw)
-    rotateX(var(--tiltX, 10deg)) rotateY(var(--tiltY, 0deg))
-    scale3d(1.045, 1.07, 1.08);
-}
-
-.cartHalo .foilPlane {
-  position: absolute;
-  inset: 0;
-  display: block;
+  overflow: hidden;
   clip-path: polygon(
     2.8% 0, 97.2% 0, 97.2% 2.5%, 98.7% 2.5%, 98.7% 5%, 100% 5%,
     100% 87%, 98.7% 87%, 98.7% 89%, 94.2% 89%, 94.2% 97%,
@@ -43,27 +48,32 @@
     5.8% 89%, 1.3% 89%, 1.3% 87%, 0 87%, 0 5%, 1.3% 5%,
     1.3% 2.5%, 2.8% 2.5%
   );
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+}
+.cartPreview .previewFoil > span {
+  position: absolute;
+  inset: 0 -65%;
   background: linear-gradient(118deg,
     #ffb715 0 32%, #ffc633 32% 38%, #ffdc72 38% 44%,
     #ffeaa4 44% 48%, #fff8dc 48% 52%, #ffeaa4 52% 56%,
     #ffdc72 56% 62%, #ffc633 62% 68%, #ffb715 68% 100%);
-  background-size: 210% 100%;
-  background-position: var(--foil-x, 50%) center;
-  transition: background-position 150ms ease-out;
+  transform: translate3d(0,0,0);
+  transition: transform 120ms ease-out;
 }
-.cartHalo .foilPlane:nth-child(1) { transform: translateZ(-4.5cqw); }
-.cartHalo .foilPlane:nth-child(2) { transform: translateZ(0); }
-.cartHalo .foilPlane:nth-child(3) { transform: translateZ(4.5cqw); }
 
-.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .foilLayer {
+.slot:is(:hover, :focus-visible):not([data-flying="true"]) .cartPreview .previewFoil {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
 }
-.slot[data-flying="true"] .bay .foilLayer {
+.slot[data-flying="true"] .cartPreview .previewFoil {
   visibility: hidden;
   transition: none;
 }
+/* The foil is the interactive highlight; keep the small seal prepainted. */
+.slot:hover .cartPreview .holo .seal { background-position: 0; transition: none; }
 
 /* Shadows remain independent of the foil and the transformed body. */
 .bay::before {
@@ -109,9 +119,11 @@
   border-radius: 0 0 .65cqw .65cqw;
 }
 
+
 @media (hover: none) {
-  .slot:hover:not(:focus-visible) .bay .foilLayer { opacity: 0; }
+  .slot:hover:not(:focus-visible) .cartPreview .previewFoil { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bay .model, .bay .foilLayer, .cartHalo .foilPlane { transition: none; }
+  .bay .model.cartPreview, .cartPreview .previewFoil,
+  .cartPreview .previewFoil > span { transition: none; }
 }
