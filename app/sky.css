@@ -1,0 +1,16 @@
+/* One composited twinkle instead of dozens of independent animated stars.
+   Parallax is driven by actual scrolling, not every pointer event. */
+.moving .constellation.skyOptimized > div:nth-child(3) i {
+  animation: none;
+}
+.moving .constellation.skyOptimized > div:nth-child(3) {
+  animation: sky-breathe 4.1s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes sky-breathe {
+  from { opacity: .73; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moving .constellation.skyOptimized > div:nth-child(3) { animation: none; }
+}
