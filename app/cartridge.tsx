@@ -6,7 +6,6 @@ import {
   useState,
   ReactNode,
   CSSProperties,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   X,
@@ -19,7 +18,7 @@ import {
 import { Game, states } from "./data";
 import "./cartridge.css";
 
-// Extruded polygon in a 100 × 60 × 12 object space. Its rim follows each
+// Extruded polygon in a 100 × 60 × 14 object space. Its rim follows each
 // segment of the notched outline; the seam runs around the whole body.
 const points:number[][]=[[2,0],[98,0],[100,2],[100,53],[94,53],[94,59],[93,60],[7,60],[6,59],[6,53],[0,53],[0,2]]
 const outline =
@@ -143,20 +142,132 @@ export function Shell({ g, children, badge }: {badge?:string; g: Game; children?
   );
 }
 
-// One observer for all collection cards. Promote only visible previews before
-// the pointer reaches them, rather than building 3D layers on every hover.
-let previewObserver: IntersectionObserver | undefined;
-function observePreview(node: HTMLElement) {
-  if (typeof IntersectionObserver === "undefined") return () => {};
-  previewObserver ??= new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const el = entry.target as HTMLElement;
-      if (entry.isIntersecting) el.dataset.warm = "true";
-      else delete el.dataset.warm;
+// A single frame queue across the shelf. No work once the poses settle.
+const pending = new Set<(time: number) => void>();
+let frameId = 0;
+function flush(time: number) {
+  frameId = 0;
+  const batch = Array.from(pending);
+  pending.clear();
+  for (const draw of batch) draw(time);
+}
+function schedule(draw: (time: number) => void) {
+  pending.add(draw);
+  if (!frameId) frameId = requestAnimationFrame(flush);
+}
+type Paint = typeof import("./cartridge-body").paintCartridge;
+let rendererModule: Promise<typeof import("./cartridge-body")> | undefined;
+const visible = new Map<Element,(show:boolean)=>void>();
+let observer: IntersectionObserver | undefined;
+function watchCard(el:HTMLElement, change:(show:boolean)=>void) {
+  if(typeof IntersectionObserver==="undefined") { change(true); return () => change(false); }
+  observer ??= new IntersectionObserver(entries=>{
+    for(const entry of entries) visible.get(entry.target)?.(entry.isIntersecting);
+  },{rootMargin:"240px",scrollMargin:"240px"} as IntersectionObserverInit);
+  visible.set(el,change);
+  observer.observe(el);
+  return ()=>{observer?.unobserve(el);visible.delete(el);change(false);};
+}
+
+function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvasElement,
+  color:string,moving:boolean) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let rx=22,ry=-10,lift=0,tx=22,ty=-10,last=0;
+  let hover=false,focus=false,shown=false,disposed=false,failed=false;
+  let rect:DOMRect|null=null,paint:Paint|undefined;
+  const bay = model.parentElement!;
+  function fallback() {
+    failed=true;
+    delete bay.dataset.solid;
+    canvas.width=canvas.height=0;
+  }
+  function draw(time:number) {
+    if(!shown || disposed) return;
+    if(button.dataset.flying) { reset(); return; }
+    const move=moving && !reduce.matches && hover;
+    const targetX=move?tx:22,targetY=move?ty:-10,targetLift=move?1.8:0;
+    const blend=1-Math.exp(-Math.min(40,last?time-last:16)/48);
+    last=time;
+    rx+=(targetX-rx)*blend;ry+=(targetY-ry)*blend;lift+=(targetLift-lift)*blend;
+    const settled=Math.abs(rx-targetX)+Math.abs(ry-targetY)+Math.abs(lift-targetLift)<.09;
+    if(settled) {rx=targetX;ry=targetY;lift=targetLift;last=0;}
+    else schedule(draw);
+    model.style.transform="perspective(310cqw) translateY("+(-lift)+"cqw) rotateX("+rx+"deg) rotateY("+ry+"deg)";
+    if(paint && !failed) {
+      try {
+        paint(canvas,color,rx,ry,lift,hover||focus);
+        if(!bay.dataset.solid) bay.dataset.solid="true";
+      } catch {fallback();}
     }
-  }, { rootMargin: "100px" });
-  previewObserver.observe(node);
-  return () => previewObserver?.unobserve(node);
+  }
+  function invalidate(){rect=null;}
+  function point(e:PointerEvent) {
+    if(e.pointerType==="touch" || button.dataset.flying) return;
+    if(!hover) {
+      hover=true;
+      window.addEventListener("scroll",invalidate,true);
+      window.addEventListener("resize",invalidate);
+      schedule(draw);
+    }
+    if(!moving||reduce.matches) return;
+    rect??=button.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const x=Math.max(-1,Math.min(1,(e.clientX-rect.left)/rect.width*2-1));
+    const y=Math.max(-1,Math.min(1,(e.clientY-rect.top)/rect.height*2-1));
+    tx=21-y*9;ty=x*18-4;
+    schedule(draw);
+  }
+  function leave() {
+    if(!hover)return;
+    hover=false;rect=null;
+    window.removeEventListener("scroll",invalidate,true);
+    window.removeEventListener("resize",invalidate);
+    schedule(draw);
+  }
+  function keyboard(){focus=button.matches(":focus-visible");schedule(draw);}
+  function blur(){focus=false;schedule(draw);}
+  function reset(){
+    leave();pending.delete(draw);focus=false;
+    rx=22;ry=-10;lift=0;last=0;
+    model.style.removeProperty("transform");
+    if(shown && paint && !failed) {
+      try {paint(canvas,color,rx,ry,lift,false);}catch{fallback();}
+    }
+  }
+  const unwatch=watchCard(button,show=>{
+    shown=show;
+    if(!show){
+      reset();delete bay.dataset.solid;
+      canvas.width=canvas.height=0;
+      return;
+    }
+    if(failed)return;
+    const width=Math.min(600, Math.max(240,Math.ceil(bay.clientWidth*1.2*Math.min(devicePixelRatio,2))));
+    canvas.width=width;canvas.height=Math.round(width*.8);
+    rendererModule??=import("./cartridge-body");
+    rendererModule.then(module=>{
+      if(!disposed&&shown){paint=module.paintCartridge;schedule(draw);}
+    }).catch(()=>{if(!disposed)fallback();});
+  });
+  button.addEventListener("pointerenter",point);
+  button.addEventListener("pointermove",point);
+  button.addEventListener("pointerleave",leave);
+  button.addEventListener("pointercancel",leave);
+  button.addEventListener("focus",keyboard);
+  button.addEventListener("blur",blur);
+  button.addEventListener("cartreset",reset);
+  reduce.addEventListener("change",reset);
+  return ()=>{
+    disposed=true;unwatch();
+    button.removeEventListener("pointerenter",point);
+    button.removeEventListener("pointermove",point);
+    button.removeEventListener("pointerleave",leave);
+    button.removeEventListener("pointercancel",leave);
+    button.removeEventListener("focus",keyboard);
+    button.removeEventListener("blur",blur);
+    button.removeEventListener("cartreset",reset);
+    reduce.removeEventListener("change",reset);
+  };
 }
 export function Slot({
   g,
@@ -169,103 +280,20 @@ export function Slot({
   moving: boolean;
 }) {
   const model = useRef<HTMLDivElement>(null);
-  const foil = useRef<HTMLDivElement>(null);
-  const input = useRef({ frame: 0, rect: null as DOMRect | null, x: 0, y: 0, lastX: NaN, lastY: NaN });
-
-  useEffect(() => {
-    const node = model.current;
-    const state = input.current;
-    if (!node) return;
-    const unobserve = observePreview(node);
-    return () => {
-      unobserve();
-      cancelAnimationFrame(state.frame);
-      state.frame = 0;
-    };
-  }, []);
-  useEffect(() => {
-    if (moving) return;
-    const state = input.current;
-    cancelAnimationFrame(state.frame);
-    state.frame = 0;
-    state.rect = null;
-    state.lastX = state.lastY = NaN;
-    model.current?.style.removeProperty("transform");
-    foil.current?.style.removeProperty("transform");
-    foil.current?.style.removeProperty("--foil-shift");
-  }, [moving]);
-
-  function point(e: ReactPointerEvent<HTMLButtonElement>, entering = false) {
-    if (!moving || e.pointerType === "touch" || e.currentTarget.dataset.flying) return;
-    const state = input.current;
-    if (entering || !state.rect) {
-      state.rect = e.currentTarget.getBoundingClientRect();
-      state.lastX = state.lastY = NaN;
-    }
-    state.x = e.clientX;
-    state.y = e.clientY;
-    if (state.frame) return;
-    state.frame = requestAnimationFrame(() => {
-      state.frame = 0;
-      const b = state.rect;
-      const object = model.current;
-      if (!object || !b || !b.width || !b.height) return;
-      const x = Math.max(-1, Math.min(1, (state.x - b.left) / b.width * 2 - 1));
-      const y = Math.max(-1, Math.min(1, (state.y - b.top) / b.height * 2 - 1));
-      // Composite the already-painted solid shell, once per display frame.
-      const rx = Math.round((20 - y * 8) * 10) / 10;
-      const ry = Math.round((x * 15 - 5) * 10) / 10;
-      if (rx === state.lastX && ry === state.lastY) return;
-      state.lastX = rx;
-      state.lastY = ry;
-      const pose = "perspective(310cqw) translate3d(0,-1.6cqw,0) rotateX(" + rx + "deg) rotateY(" + ry + "deg)";
-      object.style.transform = pose;
-      if (foil.current) {
-        const shift = Math.round((x * 19 - y * 10) * 2) / 2;
-        foil.current.style.transform = pose;
-        foil.current.style.setProperty("--foil-shift", shift + "%");
-      }
-    });
-  }
-  function release() {
-    const state = input.current;
-    cancelAnimationFrame(state.frame);
-    state.frame = 0;
-    state.rect = null;
-    state.lastX = state.lastY = NaN;
-    model.current?.style.removeProperty("transform");
-    foil.current?.style.removeProperty("transform");
-    foil.current?.style.removeProperty("--foil-shift");
-  }
+  const button = useRef<HTMLButtonElement>(null);
+  const surface = useRef<HTMLCanvasElement>(null);
+  const style = shellStyle(g);
+  const color = (style as Record<string,string>)["--resin"];
+  useEffect(() => bindCard(button.current!, model.current!, surface.current!, color, moving), [moving, color, g.id]);
 
   return (
-    <button
-      className="slot"
-      aria-label={g.name}
-      title={g.name + " · " + (badge||states[g.status])}
-      onClick={() => {
-        cancelAnimationFrame(input.current.frame);
-        input.current.frame = 0;
-        onPick();
-      }}
-      onPointerEnter={(e) => point(e, true)}
-      onPointerMove={(e) => point(e)}
-      onPointerLeave={release}
-      onPointerCancel={release}
-    >
+    <button ref={button} className="slot" aria-label={g.name}
+      title={g.name + " · " + (badge || states[g.status])} onClick={onPick}>
       <div className="bay" data-bay={g.id}>
-        <div ref={model} className="model cartPreview" style={shellStyle(g)}>
-          {rim}
+        <div ref={model} className="model cartPreview" style={style}>
           <CartridgeFront g={g} badge={badge} preview />
-          <div className="face back previewBack" style={{ clipPath: outline }} aria-hidden="true"/>
         </div>
-        <div className="foilLayer" aria-hidden="true">
-          <div ref={foil} className="foilPose">
-            <div className="foilPlane foilRear"><span /></div>
-            <div className="foilPlane foilMiddle"><span /></div>
-            <div className="foilPlane foilFront"><span /></div>
-          </div>
-        </div>
+        <canvas ref={surface} className="cartridgeSurface" width={0} height={0} aria-hidden="true" />
       </div>
     </button>
   );
@@ -323,11 +351,8 @@ export function Viewer({
     const angle = (Math.atan2(-pose.m13, pose.m11) * 180) / Math.PI;
     old.style.visibility = "hidden";
     slot.dataset.flying = "true";
+    slot.dispatchEvent(new Event("cartreset"));
     old.style.removeProperty("transform");
-    const halo = bay.querySelector<HTMLElement>(".foilPose");
-    halo?.style.removeProperty("transform");
-    halo?.style.removeProperty("--foil-shift");
-    slot.removeAttribute("data-pointing");
     dlg.showModal();
     let animation: Animation | undefined,
       disposed = false,
