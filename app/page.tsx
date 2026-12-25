@@ -239,6 +239,10 @@ export default function Home() {
     (g) =>
       (!shelf||(shelf===1?g.status===0:shelf===2?Number(g.score)===10:shelf===3?g.chat:recorded.some(r=>r.game?.id===g.id)))&&(!genre || g.genre === genre) && (!year || getYears(g).includes(year)),
   );
+  const [stress, setStress] = useState(false);
+  useEffect(()=>{setStress(location.hostname==="localhost" || location.hostname==="127.0.0.1")},[]);
+  const previewGames = stress && games.length ? Array.from({length:Math.max(0,48-games.length)},(_,i)=>({...games[i%games.length],id:"preview-"+i,name:games[i%games.length].name+" · тест "+(i+1)})) : [];
+  const visibleGames = [...games,...previewGames];
   const years = Array.from(new Set(d.games.flatMap(getYears)))
     .sort()
     .reverse();
@@ -281,7 +285,7 @@ export default function Home() {
         }
       >
         {arr.map((g) => (
-          <Slot key={g.id} recordings={recorded.find(r=>r.game?.id===g.id)?.tapes.length} g={g} moving={motion} onPick={() => setView(g)} />
+          <Slot key={g.id} recordings={recorded.find(r=>r.game?.id===g.id)?.tapes.length} g={g} moving={motion} onPick={() => {if(!g.id.startsWith("preview-"))setView(g)}} />
         ))}
       </div>
     );
@@ -459,7 +463,7 @@ export default function Home() {
  <section className="library">
               <div className="heading">
                 <h2>
-                  Коллекция игр <span>{d.games.length}</span>
+                  Коллекция игр <span>{d.games.length}</span>{stress&&<button className="previewToggle" onClick={()=>setStress(false)}>Тест скролла · {visibleGames.length} ×</button>}
                 </h2>
                 </div><div className="libraryLayout"><div className="libraryControls"><div className="filters">
                   <label>
@@ -549,8 +553,8 @@ export default function Home() {
                   Найдено игр — {games.length} · Сбросить <X />
                 </button>
               )}
-              {cards(games.slice(0, limit))}
-              {games.length > limit && (
+              {cards(stress ? visibleGames : games.slice(0, limit))}
+              {!stress && games.length > limit && (
                 <button
                   className="btn yellow extra"
                   onClick={() => more(limit + 12)}
