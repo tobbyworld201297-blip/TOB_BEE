@@ -1745,3 +1745,54 @@ aside {
 .moving .cheer:hover .heartChip svg{animation:heartbeat .9s infinite}
 @keyframes confetti{0%{opacity:1;transform:translateY(0) scale(.4)}60%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.7)}}
 @keyframes heartbeat{35%{scale:1.3}60%{scale:.95}80%{scale:1.14}}
+
+/* Home: continuous branded canvas, independent collection viewport. */
+:root{background:#2f2833;scrollbar-gutter:auto}
+body{background:#2f2833}
+header{background:#2f2833;border-bottom:0;backdrop-filter:none}
+.brand:hover .mark{rotate:0deg}
+body:has(.homeScreen){overflow:hidden}
+.homeScreen{height:calc(100dvh - 74px);width:min(96%,1600px);display:flex;flex-direction:column;padding-top:0;overflow:hidden}
+.homeScreen .hero{flex:none;height:clamp(120px,28dvh,310px);border:0;border-radius:0;box-shadow:none;background:none;overflow:hidden;margin:0}
+.homeScreen .studio{position:absolute;inset:0;aspect-ratio:auto;background:url(/bee-studio.png) right center / auto 125% no-repeat;mask-image:linear-gradient(to bottom,#000 0%,#000 60%,transparent 100%);opacity:1}
+.homeScreen .studio:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#2f2833 5%,#2f2833 27%,transparent 70%,#2f2833 100%)}
+.homeScreen .intro{position:relative;min-height:0;height:100%;padding:12px 3%;background:none}
+.homeScreen .intro h1{font-size:clamp(40px,6vw,86px)}
+.homeScreen .library{flex:1;min-height:0;margin:0;display:flex;flex-direction:column;padding:0 1% 10px}
+.homeScreen .heading{flex:none;margin:0 0 12px}
+.libraryLayout{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:18px;flex:1;min-height:0}
+.libraryControls{grid-column:2;grid-row:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 5px 10px}
+.libraryScroll{grid-column:1;grid-row:1;overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffb715 #2f2833;padding:10px 12px 28px}
+.libraryControls .filters,.libraryControls .shelves{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:0}
+.libraryControls .filters label{width:100%;margin:0}
+.libraryControls .filters input,.libraryControls .filters select,.libraryControls .square,.libraryControls .shelves button{width:100%;min-width:0;height:36px;border-radius:3px;border:2px solid #776879;background:#403746;box-shadow:inset 0 2px #ffffff20,0 3px #1c1720;font-size:12px}
+.libraryControls .filters input{padding-left:32px}
+.libraryControls .filters select{padding:0 24px 0 8px}
+.libraryControls .shelves button[aria-pressed=true]{background:#ffb715;color:#2f2833;border-color:#ffda80}
+.libraryControls button:active{translate:0 2px;box-shadow:none}
+.homeScreen .collection{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px 4%;padding:8px 2% 20px}
+.homeScreen .slot:after{display:none}
+.slot[data-flying=true] .bay:before,.slot[data-flying=true] .resin,.slot[data-flying=true]:after{visibility:hidden!important}
+.slot[data-flying=true] .bay{filter:none!important}
+.homeScreen .slot:hover .bay,.homeScreen .slot:focus-visible .bay{filter:drop-shadow(3px 0 #ffb715) drop-shadow(-3px 0 #ffb715) drop-shadow(0 3px #ffb715) drop-shadow(0 -3px #ffb715)}
+.homeScreen .slot:hover .bay:before,.homeScreen .slot:focus-visible .bay:before{visibility:hidden}
+.mouldGrooves{position:absolute;inset:4% 2% auto;height:13%;background:repeating-linear-gradient(to bottom,transparent 0 1.1cqw,#0004 1.1cqw 1.65cqw,#fff3 1.65cqw 2.1cqw);border-radius:1cqw}
+.mouldStamp{position:absolute;top:3%;left:5%;width:21%;height:13%;display:grid;place-items:center;background:var(--resin);color:var(--shade);font:3.3cqw var(--font);box-shadow:inset 0 1px #fff5,0 1px #0004}
+.bay .inset,.flying .inset{inset:20% 5.5% 23%;padding:.55cqw;border-radius:1.6cqw 1.6cqw 0 0;overflow:hidden;box-shadow:inset 0 0.4cqw 0.4cqw #0009}
+.inset:after{display:none}
+.bay .inset img,.flying .inset img{border-radius:1cqw 1cqw 0 0}
+.bay .cartLabel,.flying .cartLabel{inset:76% 5.5% 10%;border:0;border-radius:0 0 1.6cqw 1.6cqw;box-shadow:none;background:#271d2c}
+.contacts:after{content:"";position:absolute;inset:22% 12%;background:repeating-linear-gradient(90deg,#dfa34c 0 1cqw,#493315 1cqw 1.4cqw);border:1cqw solid #17141b}
+.theater .stage{width:min(94vw,150dvh,1250px)}
+.theater .paper{inset:5% 5% 9%;padding:1.4cqw 2cqw;display:flex;flex-direction:column;gap:.65cqw;font-size:clamp(11px,1.35cqw,18px);overflow:auto}
+.paper h2{font-size:clamp(16px,2.7cqw,36px)}
+.paper .metrics{margin:0;padding:.6cqw 0;font-size:1.2cqw}
+.paper .metrics strong{font-size:1.5cqw}
+.paperCopy{display:grid;grid-template-columns:1.3fr 1fr;gap:1.4cqw}
+.paper .note{margin:0;padding:.8cqw;align-items:flex-start}
+.paper .note p{font-size:inherit}
+.paper .gallery{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:.6cqw}
+.paper .gallery img{max-height:10cqw}
+.paper .viewerButtons{position:static;margin:0;gap:6px}
+.paper .viewerButtons .btn{min-height:28px;height:auto;padding:5px 10px;font-size:clamp(10px,1.2cqw,15px)}
+@media(max-width:740px){.homeScreen{height:calc(100dvh - 62px)}.homeScreen .hero{height:clamp(100px,23dvh,190px)}.homeScreen .studio{background-size:auto 100%}.libraryLayout{grid-template-columns:minmax(0,1fr) 106px;gap:6px}.libraryControls .filters input{padding-left:8px}.libraryControls .filters label:has(input) svg{display:none}.libraryScroll{padding:6px 5px 20px}.homeScreen .collection{grid-template-columns:1fr;gap:18px}.libraryControls .shelves button{font-size:11px;padding:4px}.paperCopy{grid-template-columns:1fr}.theater .paper{font-size:12px}.paper .metrics{font-size:10px}.paper .metrics strong{font-size:11px}}
