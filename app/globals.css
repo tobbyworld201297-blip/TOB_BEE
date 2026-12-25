@@ -1818,3 +1818,10 @@ header{background:#2f2833b8;backdrop-filter:blur(12px)}
 @media(max-width:1100px){.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:740px){.homeScreen .hero{height:clamp(100px,23dvh,190px)}.homeScreen .studio{inset:-8px -3% -8px 28%;background-size:cover}.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:repeat(2,minmax(0,1fr))}.theater .paper{inset:6% 7% 16%}.theater.reading .paper{inset:5%;max-height:90%}}
 @media(max-width:480px){.homeScreen .collection,.homeScreen .collection.dense{grid-template-columns:1fr}}
+
+/* More compact, angular cartridges; keep the label and rendered shell aligned. */
+.homeScreen .slot .bay{width:91%;margin-inline:auto}
+.bay .inset,.flying .inset{border-radius:.65cqw .65cqw 0 0}
+.bay .inset img,.flying .inset img{border-radius:.35cqw .35cqw 0 0}
+.bay .cartLabel,.flying .cartLabel{border-radius:0 0 .65cqw .65cqw}
+.mouldStamp{border-radius:0}
