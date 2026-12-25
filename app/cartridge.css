@@ -9,21 +9,39 @@
     rotateX(var(--tiltX, 10deg)) rotateY(var(--tiltY, 0deg));
 }
 
-/* One chunky silhouette with deliberately few right-angled steps.
-   The opaque front covers its middle; the foil travels with the model.
-   Hard gradient stops are the retro metallic highlight, not an animation. */
-.bay .model .cartFoil {
+/* The foil is a separate, lower stacking layer. The main body and its
+   side walls always paint above it, regardless of tilt. Three CSS silhouette
+   planes follow the thickness of the cartridge; none is attached to its face. */
+.bay .foilLayer {
   position: absolute;
-  inset: -1.65cqw;
-  display: block;
+  inset: 0;
+  z-index: 0;
   pointer-events: none;
-  backface-visibility: hidden;
-  transform: translateZ(4.3cqw);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 140ms ease-out, visibility 0s linear 140ms;
+}
+
+.bay .model.cartHalo {
+  transform: perspective(310cqw) rotateX(14deg) rotateY(-4deg)
+    scale3d(1.045, 1.07, 1.08);
+}
+.moving .slot[data-pointing]:hover .bay .model.cartHalo {
+  transform: perspective(310cqw) translateY(-1.6cqw)
+    rotateX(var(--tiltX, 10deg)) rotateY(var(--tiltY, 0deg))
+    scale3d(1.045, 1.07, 1.08);
+}
+
+.cartHalo .foilPlane {
+  position: absolute;
+  inset: 0;
+  display: block;
   clip-path: polygon(
-    2.8% 0, 97.2% 0, 97.2% 4.5%, 100% 4.5%,
-    100% 88%, 94.5% 88%, 94.5% 97%, 91.8% 97%,
-    91.8% 100%, 8.2% 100%, 8.2% 97%, 5.5% 97%,
-    5.5% 88%, 0 88%, 0 4.5%, 2.8% 4.5%
+    2.8% 0, 97.2% 0, 97.2% 2.5%, 98.7% 2.5%, 98.7% 5%, 100% 5%,
+    100% 87%, 98.7% 87%, 98.7% 89%, 94.2% 89%, 94.2% 97%,
+    92.8% 97%, 92.8% 100%, 7.2% 100%, 7.2% 97%, 5.8% 97%,
+    5.8% 89%, 1.3% 89%, 1.3% 87%, 0 87%, 0 5%, 1.3% 5%,
+    1.3% 2.5%, 2.8% 2.5%
   );
   background: linear-gradient(118deg,
     #ffb715 0 32%, #ffc633 32% 38%, #ffdc72 38% 44%,
@@ -31,12 +49,20 @@
     #ffdc72 56% 62%, #ffc633 62% 68%, #ffb715 68% 100%);
   background-size: 210% 100%;
   background-position: var(--foil-x, 50%) center;
-  opacity: 0;
-  transition: opacity 140ms ease-out, background-position 150ms ease-out;
+  transition: background-position 150ms ease-out;
 }
+.cartHalo .foilPlane:nth-child(1) { transform: translateZ(-4.5cqw); }
+.cartHalo .foilPlane:nth-child(2) { transform: translateZ(0); }
+.cartHalo .foilPlane:nth-child(3) { transform: translateZ(4.5cqw); }
 
-.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .cartFoil {
+.slot:is(:hover, :focus-visible):not([data-flying="true"]) .bay .foilLayer {
   opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.slot[data-flying="true"] .bay .foilLayer {
+  visibility: hidden;
+  transition: none;
 }
 
 /* Shadows remain independent of the foil and the transformed body. */
@@ -84,8 +110,8 @@
 }
 
 @media (hover: none) {
-  .slot:hover:not(:focus-visible) .bay .cartFoil { opacity: 0; }
+  .slot:hover:not(:focus-visible) .bay .foilLayer { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bay .model, .bay .model .cartFoil { transition: none; }
+  .bay .model, .bay .foilLayer, .cartHalo .foilPlane { transition: none; }
 }
