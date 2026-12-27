@@ -1,5 +1,5 @@
 "use client";
-import "./studio-art.css";
+import "./collection-controls.css";
 import {Sky} from "./sky"
 import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
@@ -8,12 +8,8 @@ import {ArrowUp, Trophy, Tv, Play} from "lucide-react"
 import { GameLookup } from "./game-lookup";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Heart,
   Dices,
-  CalendarDays,
   Layers,
-  Clock,
-  Star,
   MessagesSquare,
 
   Sparkles,
@@ -30,7 +26,7 @@ import {
   ChevronDown,
   SquarePen,
 } from "lucide-react";
-import { Viewer, Slot, duration, last } from "./cartridge";
+import { Viewer, Slot, duration } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
 type Game = Hub["games"][number];
@@ -297,11 +293,10 @@ export default function Home() {
       </div>
     );
   }
+  const mark = <span className="mark" aria-hidden="true"><img src="/logo.webp" alt=""/></span>;
   const brand = (
     <a href="#catalog" className="brand" onClick={() => toggle(false)}>
-      <span className="mark">
-        <img src="/logo.webp" alt="" />
-      </span>
+      {mark}
       TOB_BEE
     </a>
   );
@@ -371,25 +366,19 @@ export default function Home() {
     ["developers","Разработчикам",<Layers key="developers"/>],
     ["social", "Обо мне", <UserRound key="social" />],
   ] as const;
-  const archive = d.games
-    .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  return (
-    <div className={motion ? "moving" : "quiet"}>
-      <Sky motion={motion}/>
-      <header>
-        <div className="wrap bar">
-          {brand}
-          <nav className={menu ? "visible" : ""}>
+  const navigation = (
+          <nav aria-label="Разделы сайта" className={menu ? "visible" : ""}>
             {links.map(([id, name, icon]) => (
               <a
                 key={id}
+                aria-current={page === id ? "page" : undefined}
                 href={"#" + id}
                 className={
                   page === id ? "on" : ""
                 }
                 onClick={() => {
                   toggle(false);
+                  if(catalog) document.getElementById("collectionMenu")?.hidePopover();
                   if (id === page)
                     window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
@@ -399,7 +388,9 @@ export default function Home() {
               </a>
             ))}
           </nav>
-          <div className="row">
+  );
+  const account = (
+    <>
             <button
               title={motion ? "Отключить эффекты" : "Включить эффекты"}
               aria-label="Анимация"
@@ -413,18 +404,18 @@ export default function Home() {
               <Sparkles />
             </button>
             {admin ? (
-              <button className="btn cabinet" onClick={() => open("admin")}>
+              <button className="btn cabinet" aria-label="Кабинет" onClick={() => open("admin")}>
                 <UserRound />
                 Кабинет
               </button>
             ) : signed ? (
-              <button className="btn cabinet" onClick={() => open("user")}>
+              <button className="btn cabinet" aria-label="Профиль" onClick={() => open("user")}>
                 {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<UserRound />}
-                {viewer?.display||"Профиль"}
+                <span>{viewer?.display||"Профиль"}</span>
               </button>
             ) : (
               <a
-                className="btn cabinet twitchLogin"
+                className="btn cabinet twitchLogin" aria-label="Войти через Twitch"
                 title={authReady?"Войти через Twitch":"Вход через Twitch настраивается"}
                 target="_top"
                 href={"/api/auth/twitch?return_to=/%23"+encodeURIComponent(page)}
@@ -433,6 +424,24 @@ export default function Home() {
                 Twitch
               </a>
             )}
+    </>
+  );
+  const shelves = [
+    ["Все игры", Layers], ["Сейчас играю", Gamepad2], ["Золотая полка", Trophy],
+    ["Выбор чата", MessagesSquare], ["С записями", Tv],
+  ] as const;
+  const archive = d.games
+    .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <div className={motion ? "moving" : "quiet"}>
+      <Sky motion={motion}/>
+      {!catalog && <header>
+        <div className="wrap bar">
+          {brand}
+          {navigation}
+          <div className="row">
+            {account}
             <button
               aria-label="Меню"
               className="mobile"
@@ -442,7 +451,7 @@ export default function Home() {
             </button>
           </div>
         </div>
-      </header>
+      </header>}
       <main className={"wrap"+(catalog?" homeScreen":"")} key={page}>
         {page==="archive" && d.announcement && (
           <aside>
@@ -454,25 +463,21 @@ export default function Home() {
         {err && !modal && <p role="alert">{err}</p>}
         {catalog && (
           <>
-            <section className="hero">
-              <div className="studio channelArtwork" aria-hidden="true" />
-              <div className="intro">
-                <div className={"air " + (d.live ? "live" : "")}>
-                  <i />
-                  {d.live ? "В ЭФИРЕ" : "ОФЛАЙН"}
+            <section className="library" aria-labelledby="collectionTitle">
+              <div className="collectionTools">
+                <div className="collectionTitle">
+                  {mark}
+                  <h1 id="collectionTitle">Коллекция игр</h1>
+                  <span className="gameCount">{d.games.length}</span>
                 </div>
-                <h1>
-                  TOB<span>_</span>BEE
-                </h1>
-                {d.live&&d.channel&&<a className="btn yellow" href={d.channel} target="_blank" rel="noreferrer"><Radio/>Смотреть стрим</a>}
-              </div>
-            </section>
- <section className="library">
-              <div className="heading">
-                <h2>
-                  Коллекция игр <span>{d.games.length}</span>{stress&&<button className="previewToggle" onClick={()=>setStress(false)}>Тест скролла · {visibleGames.length} ×</button>}
-                </h2>
-                </div><div className="libraryLayout"><div className="libraryControls"><div className="filters">
+                <div className="collectionAccount">
+                  {account}
+                  <button className="toolKey menuKey" popoverTarget="collectionMenu" aria-label="Меню">
+                    <Menu/><span>Меню</span>
+                  </button>
+                  <div id="collectionMenu" popover="auto">{navigation}</div>
+                </div>
+                <div className="filters catalogSearch">
                   <label>
                     <Search />
                     <input
@@ -497,28 +502,29 @@ export default function Home() {
                     </select>
                     <ChevronDown />
                   </label>
-                  <button
-                    className="square"
-                    title="Больше фильтров"
-                    aria-label="Больше фильтров"
-                    aria-pressed={extra}
-                    onClick={() => advanced(!extra)}
-                  >
-                    <SlidersHorizontal />
-                  </button>
-                  <button
-                    className="square"
-                    title="Случайная игра"
-                    aria-label="Случайная игра"
-                    disabled={!games.length}
-                    onClick={surprise}
-                  >
-                    <Dices />
+                  <button className="toolKey filterKey" title="Больше фильтров" aria-label="Больше фильтров"
+                    aria-expanded={extra} aria-controls="extraFilters" data-filtered={!!(genre || year)}
+                    onClick={() => advanced(!extra)}>
+                    <SlidersHorizontal/><span>Фильтры</span>
                   </button>
                 </div>
-<div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{setShelf(i);more(12)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
+                <div className="shelfKeys" role="group" aria-label="Полки коллекции">
+                  {shelves.map(([label,Icon],i)=>(
+                    <button className="toolKey" key={label} aria-pressed={i===shelf}
+                      onClick={()=>{setShelf(i);more(12)}}>
+                      <Icon/>{label}
+                    </button>
+                  ))}
+                </div>
+                <div className="quickPlay">
+                  {d.live && d.channel && <a className="toolKey liveKey" href={d.channel} target="_blank" rel="noreferrer" aria-label="Смотреть стрим"><Radio/><span>В эфире</span></a>}
+                  <button className="toolKey diceKey" title="Случайная игра" aria-label="Случайная игра"
+                    disabled={!games.length} onClick={surprise}>
+                    <Dices/><span>Случайная игра</span>
+                  </button>
+                </div>
               {extra && (
-                <div className="filters ext">
+                <div id="extraFilters" className="filters moreFilters">
                   <label>
                     <select
                       aria-label="Жанр"
@@ -555,7 +561,10 @@ export default function Home() {
                   </label>
                 </div>
               )}
-              </div><div className="libraryScroll">{(q || filter !== -1 || genre || year) && (
+              </div>
+              <div className="libraryScroll" role="region" aria-label="Картриджи" tabIndex={0}>
+                {stress && <button className="previewToggle" onClick={()=>setStress(false)}>Тест скролла · {visibleGames.length} ×</button>}
+                {(q || filter !== -1 || genre || year) && (
                 <button className="btn clear" onClick={reset}>
                   Найдено игр — {games.length} · Сбросить <X />
                 </button>
@@ -572,7 +581,7 @@ export default function Home() {
               {!games.length && (
                 <aside>{shelf===2?"На золотую полку попадают игры с оценкой 10 из 10.":shelf===3?"Здесь будут игры, которые выбрал чат.":"Игр пока нет. Попробуй другие фильтры."}<button className="btn" onClick={reset}>Все игры</button></aside>
               )}
-            </div></div></section>
+            </div></section>
           </>
         )}
         {page === "archive" && (

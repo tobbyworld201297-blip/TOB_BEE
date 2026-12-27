@@ -1,0 +1,145 @@
+/* The catalogue owns the viewport. Keep the existing scrolling surface for Sky and Viewer. */
+.wrap.homeScreen{height:100dvh;padding-top:clamp(16px,3.2vh,36px)}
+.homeScreen .libraryScroll{flex:1;min-height:0;padding-top:20px}
+.collectionTools{
+  --key:#493d50;
+  --edge:#69596f;
+  --gold:#ffb715;
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr) max-content;
+  grid-template-areas:"title search account" "shelves shelves quick";
+  align-items:center;
+  gap:20px 24px;
+  margin:0 2%;
+  padding:0 0 19px;
+  border-bottom:1px solid #ffdfb326;
+  box-shadow:0 1px #160f1c70;
+}
+.collectionTitle,.collectionAccount,.shelfKeys,.quickPlay,
+.collectionTools .filters{display:flex;align-items:center;gap:10px}
+.collectionTitle{grid-area:title;gap:13px}
+.collectionTitle .mark{width:42px;height:40px;border-radius:12px;box-shadow:0 3px #8e5112}
+.collectionTitle h1{
+  font:clamp(24px,2.1vw,34px)/1.15 var(--font);margin:0;
+  color:#fff6e8;text-shadow:0 3px #211725;letter-spacing:-.035em;white-space:nowrap;transform:none;
+}
+.gameCount{font:600 14px/1 rubik,sans-serif;background:#ffb71513;color:#ffca56;border:1px solid #ffbd3738;border-radius:7px;padding:6px 9px}
+.collectionAccount{grid-area:account;justify-content:flex-end}
+.quickPlay{grid-area:quick;justify-content:flex-end}
+.shelfKeys{grid-area:shelves;flex-wrap:wrap}
+.catalogSearch{grid-area:search;justify-self:end;width:min(100%,570px)}
+.moreFilters{grid-column:1/-1;justify-self:end}
+.collectionTools .filters label{margin:0;min-width:0;flex:0 1 158px}
+.collectionTools .catalogSearch label:first-child{flex:1 1 200px}
+.collectionTools .filters :is(input,select){
+  height:40px;width:100%;min-width:0;margin:0;
+  border:1px solid #6c586f;border-radius:10px;color:#fcf4ff;
+  background:#251d2c;box-shadow:inset 0 3px 4px #160d1d99,0 1px #ffffff15;
+  font:400 14px rubik,sans-serif;
+}
+.collectionTools .filters input{padding:0 12px 0 38px}
+.collectionTools .filters select{padding:0 31px 0 13px}
+.collectionTools .filters label svg{width:17px;height:17px;right:10px;color:#b29cbb}
+.collectionTools .filters label:has(input) svg{display:block;left:12px}
+.collectionTools .filters :is(input,select):focus{outline:2px solid var(--gold);outline-offset:1px}
+.collectionTools :is(.toolKey,.cabinet,.fx),.homeScreen .libraryScroll .btn{
+  --depth:#1a1220;
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  position:relative;gap:8px;white-space:nowrap;
+  height:38px;padding:0 15px;border-radius:10px;
+  font:600 14px/1 rubik,sans-serif;letter-spacing:.005em;
+  color:#f1e5f4;border:1px solid var(--edge,#69596f);
+  background:linear-gradient(#ffffff08,#100a191f),var(--key,#493d50);
+  box-shadow:inset 0 1px #ffffff20,inset 0 -2px #190e2426,0 3px var(--depth),0 5px 6px #160c1d3d;
+  transition:translate .12s,background-color .12s,border-color .12s,box-shadow .12s;
+}
+.collectionTools :is(.toolKey,.cabinet,.fx) svg{display:block;width:18px;height:18px;flex-shrink:0;stroke-width:2.1}
+.collectionTools .shelfKeys svg{color:#d2afd9}
+.collectionTools .shelfKeys button:nth-child(3) svg{color:#ffc149}
+.collectionTools .fx{width:38px;padding:0;color:#ccbdd2}
+.collectionTools .fx[aria-pressed=true]{color:var(--gold)}
+.collectionTools .cabinet{max-width:158px}
+.collectionTools .cabinet span{overflow:hidden;text-overflow:ellipsis}
+.collectionTools .twitchAvatar{width:23px;height:23px}
+.collectionTools .twitchLogin{--key:#573987;--edge:#9062ce}
+.collectionTools .liveKey{--key:#882a50;--edge:#ed6b93}
+.collectionTools .diceKey,.homeScreen .libraryScroll .btn.yellow{
+  color:#321e18;background:linear-gradient(#ffce51,#ffb715);border-color:#ffdc76;
+  --depth:#a65610;
+}
+.collectionTools .filterKey[data-filtered=true]::after{
+  content:"";width:7px;height:7px;background:#ffbe28;position:absolute;right:3px;top:3px;border-radius:50%
+}
+.collectionTools :is(.toolKey,.cabinet,.fx):is(:enabled,a):hover,.homeScreen .libraryScroll .btn:hover{
+  translate:0 -1px;filter:brightness(1.13);border-color:#ffdc99;
+}
+.collectionTools .toolKey:is([aria-pressed=true],[aria-expanded=true]){
+  color:#ffcd5e;background:#34232b;border-color:#e3912b;
+  box-shadow:inset 0 2px 6px #120e1ab0,inset 0 -2px #ffb715,0 1px #ffffff20;
+  translate:0 2px;
+}
+.collectionTools .shelfKeys [aria-pressed=true] svg{color:#ffbf26}
+.collectionTools :is(.toolKey,.cabinet,.fx):active,.homeScreen .libraryScroll .btn:active{
+  translate:0 3px;box-shadow:inset 0 2px 4px #170e2166;
+}
+.collectionTools :focus-visible,.homeScreen .libraryScroll:focus-visible{outline:2px solid #ffcd53;outline-offset:3px}
+#collectionMenu{
+  inset:clamp(66px,calc(3.2vh + 50px),86px) max(5vw,calc(50vw - 750px)) auto auto;
+  background:#302538;color:#fff4fb;border:1px solid #7f6685;border-radius:14px;
+  padding:7px;margin:0;box-shadow:0 12px 36px #150b1eba;
+  max-height:calc(100dvh - 100px);overflow:auto;
+}
+#collectionMenu nav{display:grid;position:static;height:auto;gap:3px}
+#collectionMenu nav a{height:42px;padding:0 15px;gap:12px;border-radius:8px;font:600 15px rubik,sans-serif}
+#collectionMenu nav svg{display:block;color:#ffbf32;width:18px;height:18px}
+#collectionMenu nav a:hover{background:#483751}
+#collectionMenu nav a.on:after{display:none}
+@media(max-width:1230px){
+  .collectionTools{column-gap:14px}
+  .collectionTools :is(.toolKey,.cabinet){padding-inline:11px;gap:6px}
+  .collectionTools .filterKey span,.collectionTools .menuKey span,.collectionTools .liveKey span{display:none}
+  .collectionTitle{gap:9px}
+}
+@media(max-width:1080px){
+  .collectionTools{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"title account" "search quick" "shelves shelves";
+    row-gap:14px;
+  }
+  .catalogSearch{justify-self:start;width:100%}
+  .shelfKeys{flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 7px;scrollbar-width:thin}
+  .collectionTools .filters label{flex:1 1 120px}
+  .collectionTools .moreFilters{width:100%}
+}
+@media(max-width:740px){
+  .wrap.homeScreen{padding-top:14px}
+  .collectionTools{margin-inline:1%;gap:10px 7px;padding-bottom:7px}
+  .collectionTitle{gap:7px}
+  .collectionTitle h1{font-size:clamp(16px,4.6vw,23px)}
+  .collectionTitle .mark{width:30px;height:30px;border-radius:8px}
+  .gameCount{font-size:12px;padding:4px 6px}
+  .collectionAccount,.quickPlay,.shelfKeys,.collectionTools .filters{gap:7px}
+  .collectionTools :is(.toolKey,.cabinet,.fx){font-size:13px;padding-inline:10px;height:36px}
+  .collectionTools .cabinet{max-width:100px}
+  .collectionTools .filters :is(input,select){height:37px;font-size:13px}
+  .collectionTools .filters select{padding:0 20px 0 7px}
+  .collectionTools .filters label svg{right:4px;width:14px}
+  .collectionTools .filters input{padding:0 5px 0 27px}
+  .collectionTools .filters label:has(input) svg{left:7px}
+  .collectionTools .catalogSearch label:first-child{flex:1 1 130px}
+  .collectionTools .diceKey span{display:none}
+  .homeScreen .libraryScroll{padding-top:12px}
+}
+@media(max-width:520px){
+  .collectionTools .collectionAccount .cabinet{font-size:0;gap:0}
+  .collectionTools .collectionAccount .cabinet span{display:none}
+  .collectionTools .collectionAccount :is(.cabinet,.fx,.menuKey),.collectionTools :is(.diceKey,.liveKey,.filterKey){width:36px;padding:0}
+}
+@media(max-width:380px){.collectionTitle .mark{display:none}}
+@media(max-height:540px){
+  body:has(.wrap.homeScreen){overflow:auto}
+  .wrap.homeScreen{height:auto;overflow:visible}
+  .homeScreen .libraryScroll{overflow:visible;flex:auto}
+}
+@media(prefers-reduced-motion:reduce){.collectionTools :is(button,a){transition:none}}
+.homeScreen .libraryScroll .previewToggle{display:block;width:fit-content;margin:0 2% 16px}
