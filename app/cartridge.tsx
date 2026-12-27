@@ -85,16 +85,18 @@ export function last(g: Game) {
       .join(".") || "—"
   );
 }
+function skinFor(g:Game){
+  return Number(g.score)===10||g.status===0?"honey":g.status===2?"rose":"iris";
+}
 function resin(g: Game) {
-  return Number(g.score)===10||g.status===0?"#ffbf2e":g.status===2?"#de477f":"#ae5ace";
+  return {honey:"#ffbf2e",rose:"#de477f",iris:"#ae5ace"}[skinFor(g)];
 }
 function shellStyle(g:Game){
   return {"--resin":resin(g)} as CSSProperties;
 }
 function PixelFace({g,badge,moving=false}:{g:Game;badge?:string;moving?:boolean}) {
   const builtIn=/^\/g([0-5])\.webp$/.exec(g.cover);
-  const gold=Number(g.score)===10 || (!badge && g.status===0);
-  const skin=gold?"honey":g.status===2?"rose":"iris";
+  const skin=skinFor(g);
   return (
         <div data-skin={skin} className={"pxShell"+(moving?" tiltable":"")}>
           <div className="pxArt">
@@ -146,7 +148,7 @@ export function Slot({g,onPick,moving,badge}:{
   return (
     <button className="slot pixelSlot" aria-label={g.name+" · "+(badge||states[g.status])}
       onFocus={warmReader} onPointerEnter={warmReader} onPointerDown={warmReader} onClick={onPick}>
-      <div className="bay" data-bay={g.id}>
+      <div className="bay" data-bay={g.id} style={{"--poster":"url(/cart-"+skinFor(g)+".webp)"} as CSSProperties}>
         <div className={"model cartPreview"+(moving?" tiltable":"")} style={shellStyle(g)}>
           <div className="face front"><PixelFace g={g} badge={badge}/></div>
         </div>

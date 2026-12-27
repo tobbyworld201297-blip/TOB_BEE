@@ -181,14 +181,15 @@ export function mountRoom(canvas:HTMLCanvasElement,motion:boolean,live:boolean){
       gl_FragColor.rgb=floor(gl_FragColor.rgb*levels+.5)/levels;
     }`});
   const quad=new T.Mesh(new T.PlaneGeometry(2,2),pixel);quad.frustumCulled=false;post.add(quad);
-  let frame=0,last=-100,visible=false,hover=false,small=false;
+  let frame=0,last=-100,start:number|undefined,visible=false,hover=false,small=false;
   function draw(now:number){
     frame=0;
     if(!visible||document.hidden)return;
     if(motion)frame=requestAnimationFrame(draw);
     if(now-last<40&&motion)return;
     last=now;
-    const t=motion?now*.001:0;
+    start ??= now;
+    const t=motion?(now-start)*.001:0;
     mascot.position.y=(small?-1.35:-.52)+Math.sin(t*2)*.074;
     mascot.rotation.set(-.04,.23+.055*Math.sin(t),-.074+.03*Math.sin(t*1.4));
     wings.forEach((g,i)=>g.rotation.z=(i?1:-1)*.14*Math.sin(t*8));

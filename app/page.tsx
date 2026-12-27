@@ -9,20 +9,15 @@ import { GameLookup } from "./game-lookup";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Dices,
-  Layers,
   MessagesSquare,
 
-  Sparkles,
-  Gamepad2,
   ChartNoAxesColumn,
-  UserRound,
   Search,
   X,
   Plus,
   Check,
   Settings2,
   Radio,
-  Menu,
   ChevronDown,
 
   SquarePen,
@@ -31,6 +26,23 @@ import { Viewer, Slot, duration } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
 import "./pixel.css";
+const glyphs = {
+  catalog:"M2 1h8v1h1v7h-1v2H2V9H1V2h1zm1 2v4h6V3zm1 5v2h4V8z",
+  archive:"M1 1h10v8H7l-2 2H3V9H1zm1 1v6h8V2zm3 1h1v1h2v2H6v1H5z",
+  ideas:"M1 1h10v8H6v1H5v1H3V9H1zm1 1v6h8V2zm1 2h1v2H3zm2 0h2v2H5zm3 0h1v2H8z",
+  vote:"M1 6h2v4H1zm4-5h2v9H5zm4 3h2v6H9zM0 11h12v1H0z",
+  developers:"M4 1h4v2h3v7H1V3h3zm1 1v1h2V2zM2 5v1h3v1h2V6h3V5z",
+  social:"M4 1h4v1h1v3H8v1H4V5H3V2h1zM3 7h6v1h2v3H1V8h2z",
+  fx:"M4 1h1v2h1v1h2v1H6v1H5v2H4V6H3V5H1V4h2V3h1zm5 5h1v2h2v1h-2v2H9V9H7V8h2z",
+  menu:"M1 1h10v2H1zm0 4h10v2H1zm0 4h10v2H1z",
+  close:"M1 1h2v2h2v2h2V3h2V1h2v2H9v2H7v2h2v2h2v2H9V9H7V7H5v2H3v2H1V9h2V7h2V5H3V3H1z",
+  twitch:"M1 0h11v8h-2v2H7v1H6v1H4v-2H1zm2 1v7h2v2l2-2h2V7h2V1zm2 2h1v3H5zm3 0h1v3H8z"
+};
+function Glyph({name}:{name:keyof typeof glyphs}){
+  return <svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor" stroke="none" shapeRendering="crispEdges">
+    <path d={glyphs[name]} fillRule="evenodd"/>
+  </svg>;
+}
 type Game = Hub["games"][number];
 const wide = () => window.innerWidth < 610 ? 1 : window.innerWidth < 920 ? 2 : 3;
 function viewport(change:()=>void) {
@@ -293,8 +305,13 @@ export default function Home() {
   }
   const brand = (
     <a href="#catalog" className="pxBrand" aria-label="TOB_BEE — коллекция" onClick={()=>toggle(false)}>
-      <svg viewBox="0 0 17 14" aria-hidden="true" fill="currentColor">
-        <path d="M4 0h2v2H4zm7 0h2v2h-2zM6 2h5v2H6zM0 4h4v1h1v3H1V7H0zm13 0h4v3h-1v1h-4V5h1zM5 4h7v5h-2V7H7v2H5zm0 6h7v2H5zm2 3h3v1H7z"/>
+      <svg viewBox="0 0 20 16" aria-hidden="true" shapeRendering="crispEdges">
+        <path fill="#fff1cd" d="M0 5h4v1h2v4H2V9H0zm20 0h-4v1h-2v4h4V9h2z"/>
+        <path fill="#bb94ca" d="M1 10h5v2H2v-1H1zm18 0h-5v2h4v-1h1z"/>
+        <path fill="#ffb715" d="M5 0h2v2H5zm2 2h1v2H7zm6-2h2v2h-2zm-1 2h1v2h-1zM6 4h8v1h1v5H5V5h1zm0 7h8v2H6zm2 3h4v1h-1v1H9v-1H8z"/>
+        <path fill="#fff0a5" d="M6 5h8v1H6z"/>
+        <path fill="#2a172e" d="M7 7h2v2H7zm4 0h2v2h-2z"/>
+        <path fill="#e29656" d="M4 6h1v4H4zm11 0h1v4h-1z"/>
       </svg>
       <span>TOB<span>_BEE</span></span>
     </a>
@@ -368,13 +385,13 @@ export default function Home() {
     return ()=>{cancelled=true;dispose?.()};
   },[catalog,motion,live]);
   const links = [
-    ["catalog", "Коллекция", <Gamepad2 key="catalog" />],
+    ["catalog", "Коллекция"],
 
-    ["archive", "Эфиры", <Radio key="archive" />],
-    ["ideas","Предложения",<MessagesSquare key="ideas"/>],
-    ["vote","Опрос",<ChartNoAxesColumn key="vote"/>],
-    ["developers","Разработчикам",<Layers key="developers"/>],
-    ["social", "Обо мне", <UserRound key="social" />],
+    ["archive", "Эфиры"],
+    ["ideas","Предложения"],
+    ["vote","Опрос"],
+    ["developers","Разработчикам"],
+    ["social", "Обо мне"],
   ] as const;
   const archive = d.games
     .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
@@ -386,7 +403,7 @@ export default function Home() {
         <div className="wrap bar">
           {brand}
           <nav aria-label="Разделы" id="pxNav" className={menu ? "visible" : ""}>
-            {links.map(([id, name, icon]) => (
+            {links.map(([id, name]) => (
               <a
                 key={id}
                 aria-current={page===id?"page":undefined}
@@ -400,7 +417,7 @@ export default function Home() {
                     window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
-                {icon}
+                <Glyph name={id}/>
                 {name}
               </a>
             ))}
@@ -416,17 +433,17 @@ export default function Home() {
                 animate(!motion);
               }}
             >
-              <Sparkles />
+              <Glyph name="fx"/>
             </button>
             {admin ? (
               <button className="btn cabinet" onClick={() => open("admin")}>
-                <UserRound />
+                <Glyph name="social"/>
                 Кабинет
               </button>
             ) : signed ? (
               <button className="btn cabinet" onClick={() => open("user")}>
-                {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<UserRound />}
-                {viewer?.display||"Профиль"}
+                {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<Glyph name="social"/>}
+                <span>{viewer?.display||"Профиль"}</span>
               </button>
             ) : (
               <a
@@ -435,7 +452,7 @@ export default function Home() {
                 target="_top"
                 href={"/api/auth/twitch?return_to=/%23"+encodeURIComponent(page)}
               >
-                <UserRound />
+                <Glyph name="twitch"/>
                 Twitch
               </a>
             )}
@@ -444,7 +461,7 @@ export default function Home() {
               className="mobile"
               onClick={() => toggle(!menu)}
             >
-              {menu ? <X /> : <Menu />}
+              <Glyph name={menu?"close":"menu"}/>
             </button>
           </div>
         </div>
