@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="96" viewBox="0 0 72 96" shape-rendering="crispEdges">
+ <defs>
+  <g id="leaf">
+   <path fill="#20192c" d="M0 0h8v2h3v3h2v5h2v6h-5v-2H5v-2H2V9H0Z"/>
+   <path fill="currentColor" d="M1 1h6v2h3v3h2v4h1v4h-3v-2H6v-1H3V8H1Z"/>
+   <path fill="#e7c86a" opacity=".65" d="M2 1h5v2h3v3h1v2H9V6H7V4H4V3H2Z"/>
+   <path fill="#243838" opacity=".7" d="M2 5h2v2h2v2h3v2h2v2h-1v-1H6v-1H3V8H2Z"/>
+  </g>
+  <g id="sprig">
+   <path stroke="#534833" stroke-width="2" fill="none" d="M0 0v9h-2v14h3v14h-2v12h3v8"/>
+   <use href="#leaf" x="-2" y="6" color="#728a43"/>
+   <use href="#leaf" transform="translate(-1 14) scale(-1 1)" color="#465c40"/>
+   <use href="#leaf" transform="translate(-1 22) scale(.8)" color="#9d9e45"/>
+   <use href="#leaf" transform="translate(2 30) scale(-.8 .8)" color="#748943"/>
+   <use href="#leaf" transform="translate(0 39) scale(.7)" color="#566c42"/>
+   <use href="#leaf" transform="translate(1 48) scale(-.6 .6)" color="#959641"/>
+   <use href="#leaf" transform="translate(1 55) scale(.5)" color="#617543"/>
+  </g>
+ </defs>
+ <use href="#sprig" transform="translate(51 -25)"/>
+ <use href="#sprig" transform="translate(32 -4)"/>
+ <use href="#sprig" transform="translate(8 -4) scale(1.45)"/>
+ <use href="#leaf" x="21" y="-2" color="#54704b"/>
+ <use href="#leaf" transform="translate(51 -3) scale(-1 1)" color="#929346"/>
+</svg>
