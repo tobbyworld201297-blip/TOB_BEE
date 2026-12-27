@@ -1,19 +1,15 @@
 "use client";
-import "./studio-art.css";
+
 import {Sky} from "./sky"
 import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
 import {channel,stations,ownChannel,type Broadcast} from "./recordings"
-import {ArrowUp, Trophy, Tv, Play} from "lucide-react"
+import {ArrowUp, Tv, Play} from "lucide-react"
 import { GameLookup } from "./game-lookup";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Heart,
   Dices,
-  CalendarDays,
   Layers,
-  Clock,
-  Star,
   MessagesSquare,
 
   Sparkles,
@@ -28,18 +24,20 @@ import {
   Radio,
   Menu,
   ChevronDown,
+
   SquarePen,
 } from "lucide-react";
-import { Viewer, Slot, duration, last } from "./cartridge";
+import { Viewer, Slot, duration } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
+import "./pixel.css";
 type Game = Hub["games"][number];
-// The location does not change during this document's lifetime. Keep the
-// server snapshot deterministic without scheduling a synchronous effect.
-const subscribeLocation = () => () => {};
-const localStressPreview = () =>
-  window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-const noStressPreview = () => false;
+const wide = () => window.innerWidth < 610 ? 1 : window.innerWidth < 920 ? 2 : 3;
+function viewport(change:()=>void) {
+  window.addEventListener("resize",change);
+  return ()=>window.removeEventListener("resize",change);
+}
+const defaultSize=()=>3;
 const start = {
   ideas: [] as Idea[],developers:[] as Submission[],
   admin: false,
@@ -191,7 +189,7 @@ export default function Home() {
   const [genre, setGenre] = useState(""),
     [year, setYear] = useState(""),
     [page, go] = useState("catalog"),
-    [limit, more] = useState(12),
+    [offset, more] = useState(0),
     [motion, animate] = useState(true),
     [randomId, pick] = useState("");
   useEffect(() => {
@@ -246,10 +244,24 @@ export default function Home() {
     (g) =>
       (!shelf||(shelf===1?g.status===0:shelf===2?Number(g.score)===10:shelf===3?g.chat:recorded.some(r=>r.game?.id===g.id)))&&(!genre || g.genre === genre) && (!year || getYears(g).includes(year)),
   );
-  const [stressEnabled, setStress] = useState(true);
-  const stress = useSyncExternalStore(subscribeLocation, localStressPreview, noStressPreview) && stressEnabled;
-  const previewGames = stress && games.length ? Array.from({length:Math.max(0,48-games.length)},(_,i)=>({...games[i%games.length],id:"preview-"+i,name:games[i%games.length].name+" · тест "+(i+1)})) : [];
-  const visibleGames = [...games,...previewGames];
+  const count=useSyncExternalStore(viewport,wide,defaultSize);
+  const pages=Math.ceil(games.length/count);
+  const currentPage=Math.max(0,Math.min(pages-1,Math.floor(offset/count)));
+  const first=currentPage*count;
+  const touch=useRef<number|null>(null);
+  function turn(step:number) {
+    if(pages>1) more(((currentPage+step+pages)%pages)*count);
+  }
+  useEffect(()=>{
+    if(!menu) return;
+    function dismiss(e:Event) {
+      if(e.target instanceof Element && !e.target.closest(".pxHeader")) toggle(false);
+    }
+    function key(e:KeyboardEvent){if(e.key==="Escape") toggle(false);}
+    document.addEventListener("pointerdown",dismiss);
+    document.addEventListener("keydown",key);
+    return ()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",key);};
+  },[menu]);
   const years = Array.from(new Set(d.games.flatMap(getYears)))
     .sort()
     .reverse();
@@ -269,7 +281,7 @@ export default function Home() {
   }, [randomId]);
   function surprise() {
     const index = Math.floor(Math.random() * games.length);
-    more(Math.max(limit, index + 1));
+    more(index);
     pick(games[index].id);
   }
   function reset() {setShelf(0);
@@ -277,32 +289,14 @@ export default function Home() {
     search("");
     setGenre("");
     setYear("");
-    more(12);
-  }
-  function cards(arr: Game[]) {
-    return (
-      <div
-        className={
-          arr.length === 4 ||
-          arr.length === 7 ||
-          arr.length === 8 ||
-          arr.length >= 10
-            ? "collection dense"
-            : "collection"
-        }
-      >
-        {arr.map((g) => (
-          <Slot key={g.id} g={g} moving={motion} onPick={() => {if(!g.id.startsWith("preview-"))setView(g)}} />
-        ))}
-      </div>
-    );
+    more(0);
   }
   const brand = (
-    <a href="#catalog" className="brand" onClick={() => toggle(false)}>
-      <span className="mark">
-        <img src="/logo.webp" alt="" />
-      </span>
-      TOB_BEE
+    <a href="#catalog" className="pxBrand" aria-label="TOB_BEE — коллекция" onClick={()=>toggle(false)}>
+      <svg viewBox="0 0 17 14" aria-hidden="true" fill="currentColor">
+        <path d="M4 0h2v2H4zm7 0h2v2h-2zM6 2h5v2H6zM0 4h4v1h1v3H1V7H0zm13 0h4v3h-1v1h-4V5h1zM5 4h7v5h-2V7H7v2H5zm0 6h7v2H5zm2 3h3v1H7z"/>
+      </svg>
+      <span>TOB<span>_BEE</span></span>
     </a>
   );
   const propose = (
@@ -375,15 +369,16 @@ export default function Home() {
     .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <div className={motion ? "moving" : "quiet"}>
+    <div className={motion ? "pixel moving" : "pixel quiet"}>
       <Sky motion={motion}/>
-      <header>
+      <header className="pxHeader">
         <div className="wrap bar">
           {brand}
-          <nav className={menu ? "visible" : ""}>
+          <nav aria-label="Разделы" id="pxNav" className={menu ? "visible" : ""}>
             {links.map(([id, name, icon]) => (
               <a
                 key={id}
+                aria-current={page===id?"page":undefined}
                 href={"#" + id}
                 className={
                   page === id ? "on" : ""
@@ -434,7 +429,7 @@ export default function Home() {
               </a>
             )}
             <button
-              aria-label="Меню"
+              aria-label="Меню" aria-expanded={menu} aria-controls="pxNav"
               className="mobile"
               onClick={() => toggle(!menu)}
             >
@@ -454,125 +449,55 @@ export default function Home() {
         {err && !modal && <p role="alert">{err}</p>}
         {catalog && (
           <>
-            <section className="hero">
-              <div className="studio channelArtwork" aria-hidden="true" />
-              <div className="intro">
-                <div className={"air " + (d.live ? "live" : "")}>
-                  <i />
-                  {d.live ? "В ЭФИРЕ" : "ОФЛАЙН"}
-                </div>
-                <h1>
-                  TOB<span>_</span>BEE
-                </h1>
-                {d.live&&d.channel&&<a className="btn yellow" href={d.channel} target="_blank" rel="noreferrer"><Radio/>Смотреть стрим</a>}
-              </div>
+            <section className="panorama">
+              <h1 className="srPixel">Игровая летопись — моя коллекция игр</h1>
+              <a className="pixelTV" href={d.live&&d.channel?d.channel:"#archive"} aria-label={d.live&&d.channel?"Смотреть прямой эфир":"Открыть записи эфиров"}>
+                <span className={d.live&&d.channel?"online":""}>{d.live&&d.channel?"Сейчас в эфире":"Записи эфиров"}</span>
+              </a>
+              <i className="comet" aria-hidden="true"/><i className="steam" aria-hidden="true"/>
             </section>
- <section className="library">
-              <div className="heading">
-                <h2>
-                  Коллекция игр <span>{d.games.length}</span>{stress&&<button className="previewToggle" onClick={()=>setStress(false)}>Тест скролла · {visibleGames.length} ×</button>}
-                </h2>
-                </div><div className="libraryLayout"><div className="libraryControls"><div className="filters">
-                  <label>
-                    <Search />
-                    <input
-                      placeholder="Найти игру..."
-                      aria-label="Поиск игр"
-                      value={q}
-                      onChange={(e) => search(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <select
-                      aria-label="Статус"
-                      value={filter}
-                      onChange={(e) => select(+e.target.value)}
-                    >
-                      <option value="-1">Все статусы</option>
-                      {states.map((s, i) => (
-                        <option key={i} value={i}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown />
-                  </label>
-                  <button
-                    className="square"
-                    title="Больше фильтров"
-                    aria-label="Больше фильтров"
-                    aria-pressed={extra}
-                    onClick={() => advanced(!extra)}
-                  >
-                    <SlidersHorizontal />
-                  </button>
-                  <button
-                    className="square"
-                    title="Случайная игра"
-                    aria-label="Случайная игра"
-                    disabled={!games.length}
-                    onClick={surprise}
-                  >
-                    <Dices />
-                  </button>
+            <section className="arcade" aria-label="Коллекция игр">
+              <h2><span>Моя коллекция</span></h2>
+              <div className="deckTools">
+                <div className="statusKeys" role="group" aria-label="Статус игры">
+                  {["Все игры",...states.slice(0,3)].map((name,i)=>
+                    <button key={name} aria-pressed={filter===i-1} onClick={()=>{select(i-1);more(0)}}>{name}</button>)}
                 </div>
-<div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{setShelf(i);more(12)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
-              {extra && (
-                <div className="filters ext">
-                  <label>
-                    <select
-                      aria-label="Жанр"
-                      value={genre}
-                      onChange={(e) => setGenre(e.target.value)}
-                    >
-                      <option value="">Все жанры</option>
-                      {Array.from(new Set(d.games.map((g) => g.genre)))
-                        .filter(Boolean)
-                        .map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                    </select>
-                    <ChevronDown />
-                  </label>
-                  <label>
-                    <select
-                      disabled={!years.length}
-                      title={
-                        years.length
-                          ? "Год стрима"
-                          : "В карточках ещё не указан год стрима"
-                      }
-                      aria-label="Год стрима"
-                      value={year}
-                      onChange={(e) => setYear(e.target.value)}
-                    >
-                      <option value="">Год стрима</option>
-                      {years.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                    <ChevronDown />
-                  </label>
+                <select aria-label="Жанр" value={genre} onChange={e=>{setGenre(e.target.value);more(0)}}>
+                  <option value="">Все жанры</option>
+                  {Array.from(new Set(d.games.map(g=>g.genre).filter(Boolean))).sort().map(v=><option key={v}>{v}</option>)}
+                </select>
+                <label className="pxFind"><Search/><input type="search" aria-label="Найти игру" placeholder="Найти игру" value={q} onChange={e=>{search(e.target.value);more(0)}}/></label>
+                <button aria-expanded={extra} aria-label="Дополнительные фильтры" title="Фильтры" onClick={()=>advanced(!extra)}><SlidersHorizontal/></button>
+                <button aria-label="Случайная игра" title="Случайная игра" disabled={!games.length} onClick={surprise}><Dices/></button>
+              </div>
+              {extra&&<div className="deckTools secondary">
+                <select value={filter} aria-label="Все статусы" onChange={e=>{select(+e.target.value);more(0)}}>
+                  <option value="-1">Все статусы</option>
+                  {states.map((name,i)=><option value={i} key={name}>{name}</option>)}
+                </select>
+                <select value={shelf} aria-label="Полка" onChange={e=>{setShelf(+e.target.value);more(0)}}>
+                  {["Все полки","Сейчас играю","Золотая полка","Выбор чата","С записями"].map((name,i)=><option key={name} value={i}>{name}</option>)}
+                </select>
+                <select value={year} aria-label="Год стрима" onChange={e=>{setYear(e.target.value);more(0)}}>
+                  <option value="">Год стрима</option>
+                  {years.map(v=><option key={v}>{v}</option>)}
+                </select>
+                <button onClick={reset}>Сбросить</button>
+              </div>}
+              {!extra && (year||shelf>0||filter>2) && <button className="pxReset" onClick={reset}>Сбросить фильтры ×</button>}
+              {games.length ? <div className="archiveRack" role="group" aria-label="Игры на полке"
+                onKeyDown={e=>{if(e.key==="ArrowLeft")turn(-1);if(e.key==="ArrowRight")turn(1)}}
+                onTouchStart={e=>{touch.current=e.touches[0].clientX}}
+                onTouchEnd={e=>{const delta=(touch.current??e.changedTouches[0].clientX)-e.changedTouches[0].clientX;touch.current=null;if(Math.abs(delta)>58)turn(delta<0?1:-1)}}>
+                <button className="rackArrow" disabled={pages<2} onClick={()=>turn(-1)} aria-label="Предыдущая полка">‹</button>
+                <div className="gameRow">
+                  {games.slice(first,first+count).map(g=><Slot key={g.id} g={g} moving={motion} onPick={()=>setView(g)}/>)}
                 </div>
-              )}
-              </div><div className="libraryScroll">{(q || filter !== -1 || genre || year) && (
-                <button className="btn clear" onClick={reset}>
-                  Найдено игр — {games.length} · Сбросить <X />
-                </button>
-              )}
-              {cards(stress ? visibleGames : games.slice(0, limit))}
-              {!stress && games.length > limit && (
-                <button
-                  className="btn yellow extra"
-                  onClick={() => more(limit + 12)}
-                >
-                  Показать ещё
-                </button>
-              )}
-              {!games.length && (
-                <aside>{shelf===2?"На золотую полку попадают игры с оценкой 10 из 10.":shelf===3?"Здесь будут игры, которые выбрал чат.":"Игр пока нет. Попробуй другие фильтры."}<button className="btn" onClick={reset}>Все игры</button></aside>
-              )}
-            </div></div></section>
+                <button className="rackArrow" disabled={pages<2} onClick={()=>turn(1)} aria-label="Следующая полка">›</button>
+              </div> : <div className="pxEmpty">Игр не найдено <button className="btn yellow" onClick={reset}>Сбросить фильтры</button></div>}
+              <div className="rackBase"><output aria-live="polite">{pages ? currentPage+1 : 0} / {pages}</output></div>
+            </section>
           </>
         )}
         {page === "archive" && (
@@ -673,7 +598,7 @@ export default function Home() {
           if (e.target === dialog.current) open();
         }}
       >
-        <div className="inside" key={modal}>
+        <div className="inside" data-section={modal} key={modal}>
           <button className="close" aria-label="Закрыть" onClick={() => open()}>
             <X />
           </button>
