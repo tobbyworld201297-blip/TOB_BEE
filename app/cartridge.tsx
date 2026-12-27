@@ -85,8 +85,11 @@ export function last(g: Game) {
       .join(".") || "—"
   );
 }
-function shellStyle(g: Game) {
-  return {"--resin":Number(g.score)===10||g.status===0?"#ffbf2e":g.status===2?"#de477f":"#ae5ace"} as CSSProperties;
+function resin(g: Game) {
+  return Number(g.score)===10||g.status===0?"#ffbf2e":g.status===2?"#de477f":"#ae5ace";
+}
+function shellStyle(g:Game){
+  return {"--resin":resin(g)} as CSSProperties;
 }
 function PixelFace({g,badge,moving=false}:{g:Game;badge?:string;moving?:boolean}) {
   const builtIn=/^\/g([0-5])\.webp$/.exec(g.cover);
@@ -126,11 +129,28 @@ function warmReader() {
 export function Slot({g,onPick,moving,badge}:{
   badge?:string;g:Game;onPick:()=>void;moving:boolean;
 }) {
+  const surface=useRef<HTMLCanvasElement>(null);
+  const color=resin(g);
+  useLayoutEffect(()=>{
+    const target=surface.current!;
+    const bay=target.parentElement!;
+    let cancelled=false;
+    import("./cartridge-body").then(({paintCartridge})=>{
+      if(cancelled)return;
+      paintCartridge(target,color,12,-5,0,false,true);
+      activePainter=paintCartridge;
+      bay.dataset.solid="";
+    }).catch(()=>{delete bay.dataset.solid});
+    return ()=>{cancelled=true;delete bay.dataset.solid};
+  },[color]);
   return (
     <button className="slot pixelSlot" aria-label={g.name+" · "+(badge||states[g.status])}
       onFocus={warmReader} onPointerEnter={warmReader} onPointerDown={warmReader} onClick={onPick}>
       <div className="bay" data-bay={g.id}>
-        <PixelFace g={g} badge={badge} moving={moving}/>
+        <div className={"model cartPreview"+(moving?" tiltable":"")} style={shellStyle(g)}>
+          <div className="face front"><PixelFace g={g} badge={badge}/></div>
+        </div>
+        <canvas aria-hidden="true" className="cartridgeSurface" width={192} height={154} ref={surface}/>
       </div>
     </button>
   );

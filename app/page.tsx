@@ -356,6 +356,17 @@ export default function Home() {
             </article>);
   const community={admin,signed,busy,request,edit:startEdit,login,motion};
   const catalog = !["developers","ideas", "vote", "social", "archive"].includes(page);
+  const room = useRef<HTMLCanvasElement>(null);
+  const live = Boolean(d.live && d.channel);
+  useEffect(()=>{
+    const canvas=room.current;
+    if(!canvas||!catalog)return;
+    let cancelled=false, dispose:(()=>void)|undefined;
+    import("./home-scene").then(({mountRoom})=>{
+      if(!cancelled)dispose=mountRoom(canvas,motion,live);
+    }).catch(()=>{ /* Keep the illustrated fallback and working archive link. */ });
+    return ()=>{cancelled=true;dispose?.()};
+  },[catalog,motion,live]);
   const links = [
     ["catalog", "Коллекция", <Gamepad2 key="catalog" />],
 
@@ -370,7 +381,7 @@ export default function Home() {
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
     <div className={motion ? "pixel moving" : "pixel quiet"}>
-      <Sky motion={motion}/>
+      {!catalog&&<Sky motion={motion}/>}
       <header className="pxHeader">
         <div className="wrap bar">
           {brand}
@@ -450,11 +461,12 @@ export default function Home() {
         {catalog && (
           <>
             <section className="panorama">
-              <h1 className="srPixel">Игровая летопись — моя коллекция игр</h1>
+              <canvas ref={room} aria-hidden="true"/>
+              <h1>Игровая<br/>летопись</h1>
               <a className="pixelTV" href={d.live&&d.channel?d.channel:"#archive"} aria-label={d.live&&d.channel?"Смотреть прямой эфир":"Открыть записи эфиров"}>
-                <span className={d.live&&d.channel?"online":""}>{d.live&&d.channel?"Сейчас в эфире":"Записи эфиров"}</span>
+                <span className={d.live&&d.channel?"online":""}>{live?"В эфире":"Офлайн"}</span>
               </a>
-              <i className="comet" aria-hidden="true"/><i className="steam" aria-hidden="true"/>
+
             </section>
             <section className="arcade" aria-label="Коллекция игр">
               <h2><span>Моя коллекция</span></h2>

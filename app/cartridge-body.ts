@@ -138,14 +138,23 @@ function makeStudio() {
   light(0xfff4de,2.1,-4,7,5);
   light(0xffe6cd,1.25,4,-3,1);
   light(0xcdd9ff,1.3,1,3,-4);
+  const pixelMode={value:false};
+  for(const mat of groups.keys())mat.onBeforeCompile=shader=>{
+    shader.uniforms.pixelMode=pixelMode;
+    shader.fragmentShader="uniform bool pixelMode;\n"+shader.fragmentShader.replace(
+      "#include <colorspace_fragment>",
+      "#include <colorspace_fragment>\nif(pixelMode) gl_FragColor.rgb=floor(gl_FragColor.rgb*23.+.5)/23.;"
+    );
+  };
   let bufferWidth=600;
   const cache = new Map<string,HTMLCanvasElement>();
-  return function render(target:HTMLCanvasElement,color:string,rx:number,ry:number,lift:number,highlight:boolean) {
-    const idle = !highlight && rx===22 && ry===-10 && lift===0;
+  return function render(target:HTMLCanvasElement,color:string,rx:number,ry:number,lift:number,highlight:boolean,shelf=false) {
+    pixelMode.value=shelf;
+    const idle = !shelf && !highlight && rx===22 && ry===-10 && lift===0;
     let image = idle ? cache.get(color) : undefined;
     if (!image) {
       // Only a stationary, open reader requests a high resolution frame.
-      const width=Math.max(600,target.width);
+      const width=shelf?target.width:Math.max(600,target.width);
       if(bufferWidth!==width) {
         renderer.setSize(width,Math.round(width*H/W),false);
         bufferWidth=width;
