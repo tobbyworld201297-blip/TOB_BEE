@@ -1,5 +1,6 @@
 "use client";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -85,28 +86,64 @@ export function last(g: Game) {
       .join(".") || "—"
   );
 }
-function skinFor(g:Game){
-  return Number(g.score)===10||g.status===0?"honey":g.status===2?"rose":"iris";
+const finishes = [
+  "#2fb7b1",
+  "#ffb715",
+  "#9566db",
+  "#ec5344",
+  "#5596e5",
+  "#80bf57",
+  "#ed729d",
+  "#f78335",
+];
+function shellStyle(g: Game) {
+  const builtIn = /^\/g([0-5])\.webp$/.exec(g.cover);
+  const seed = Array.from(g.id).reduce(
+    (n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0,
+    0,
+  );
+  return {
+    "--resin": Number(g.score)===10?"#ffbf2e": finishes[builtIn ? Number(builtIn[1]) : seed % finishes.length],
+  } as CSSProperties;
 }
-function resin(g: Game) {
-  return {honey:"#ffbf2e",rose:"#de477f",iris:"#ae5ace"}[skinFor(g)];
-}
-function shellStyle(g:Game){
-  return {"--resin":resin(g)} as CSSProperties;
-}
-function PixelFace({g,badge,moving=false}:{g:Game;badge?:string;moving?:boolean}) {
-  const builtIn=/^\/g([0-5])\.webp$/.exec(g.cover);
-  const skin=skinFor(g);
+function CartridgeFront({ g, badge, preview = false }: { g: Game; badge?: string; preview?: boolean }) {
+  const cover = g.cover.match(/^\/g([0-5])\.webp$/);
   return (
-        <div data-skin={skin} className={"pxShell"+(moving?" tiltable":"")}>
-          <div className="pxArt">
-            <img src={builtIn?"/art/"+builtIn[1]+"-0.jpg":g.cover||"/logo.webp"} alt="" draggable={false}
-              loading="lazy" decoding="async" onError={e=>{if(!e.currentTarget.src.endsWith("/logo.webp"))e.currentTarget.src="/logo.webp"}}/>
-          </div>
-          <strong>{g.name}</strong>
-          <span className="pxStatus">{badge||states[g.status]}</span>
-          {(g.chat||Number(g.score)===10)&&<small>{Number(g.score)===10?"★ 10":"ЧАТ"}</small>}
+      <div className={"face front"+(Number(g.score)===10?" gold":"")+(g.chat?" holo":"")} style={{ clipPath: outline }}>
+        {(g.chat||Number(g.score)===10)&&<span className="seal">{Number(g.score)===10?"★ 10":""}{g.chat?" ЧАТ":""}</span>}
+        
+        
+        <div className="mouldGrooves" aria-hidden="true"/><div className="mouldStamp" aria-hidden="true">BEE</div><div className="inset">
+          <img
+            src={
+              cover ? "/art/" + cover[1] + "-0.jpg" : g.cover || "/logo.webp"
+            }
+            alt=""
+            draggable={false}
+            loading={preview ? "lazy" : undefined}
+            decoding="async"
+            onError={(e) => (e.currentTarget.src = "/logo.webp")}
+          />
         </div>
+        <div className="cartLabel">
+          <strong
+            style={{
+              fontSize:
+                g.name.length > 42
+                  ? "3.05cqw"
+                  : g.name.length > 24
+                    ? "3.45cqw"
+                    : g.name.length > 17
+                      ? "3.55cqw"
+                      : "4.1cqw",
+            }}
+          >
+            {g.name}
+          </strong>
+          {!badge&&<span className={"state s" + g.status}>{states[g.status]}</span>}
+        </div>
+        
+      </div>
   );
 }
 
@@ -114,7 +151,7 @@ export function Shell({ g, children, badge }: {badge?:string; g: Game; children?
   return (
     <>
       {rim}
-      <div className="face front"><PixelFace g={g} badge={badge}/></div>
+      <CartridgeFront g={g} badge={badge} />
       <div className="face back" style={{ clipPath: outline }}>
         {children}
       </div>
@@ -122,37 +159,172 @@ export function Shell({ g, children, badge }: {badge?:string; g: Game; children?
   );
 }
 
-// One shared renderer for the flip. The shelf itself needs no GPU canvases.
+// A single frame queue across the shelf. No work once the poses settle.
+const pending = new Set<(time: number) => void>();
+let frameId = 0;
+function flush(time: number) {
+  frameId = 0;
+  const batch = Array.from(pending);
+  pending.clear();
+  for (const draw of batch) draw(time);
+}
+function schedule(draw: (time: number) => void) {
+  pending.add(draw);
+  if (!frameId) frameId = requestAnimationFrame(flush);
+}
 type Paint = typeof import("./cartridge-body").paintCartridge;
 let activePainter: Paint | undefined;
-function warmReader() {
-  if (!activePainter) import("./cartridge-body").then(m=>{activePainter=m.paintCartridge}).catch(()=>{});
+let rendererModule: Promise<typeof import("./cartridge-body")> | undefined;
+const visible = new Map<Element,(show:boolean)=>void>();
+let observer: IntersectionObserver | undefined;
+function watchCard(el:HTMLElement, change:(show:boolean)=>void) {
+  if(typeof IntersectionObserver==="undefined") { change(true); return () => change(false); }
+  observer ??= new IntersectionObserver(entries=>{
+    for(const entry of entries) visible.get(entry.target)?.(entry.isIntersecting);
+  },{rootMargin:"240px",scrollMargin:"240px"} as IntersectionObserverInit);
+  visible.set(el,change);
+  observer.observe(el);
+  return ()=>{observer?.unobserve(el);visible.delete(el);change(false);};
 }
-export function Slot({g,onPick,moving,badge}:{
-  badge?:string;g:Game;onPick:()=>void;moving:boolean;
+
+// At most one outgoing pose may animate alongside the hovered cartridge.
+// Older cards return directly to the cached neutral image.
+let returningCard: (() => void) | undefined;
+function bindCard(button:HTMLButtonElement, model:HTMLElement, canvas:HTMLCanvasElement,
+  color:string,moving:boolean) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let rx=22,ry=-10,lift=0,tx=22,ty=-10,last=0;
+  let hover=false,focus=false,shown=false,disposed=false,failed=false;
+  let rect:DOMRect|null=null,paint:Paint|undefined;
+  const bay = model.parentElement!;
+  function fallback() {
+    failed=true;
+    delete bay.dataset.solid;
+    canvas.width=canvas.height=0;
+  }
+  function draw(time:number) {
+    if(!shown || disposed) return;
+    if(button.dataset.flying) { reset(); return; }
+    const move=moving && !reduce.matches && hover;
+    const targetX=move?tx:22,targetY=move?ty:-10,targetLift=move?1.8:0;
+    const blend=1-Math.exp(-Math.min(40,last?time-last:16)/48);
+    last=time;
+    rx+=(targetX-rx)*blend;ry+=(targetY-ry)*blend;lift+=(targetLift-lift)*blend;
+    const settled=Math.abs(rx-targetX)+Math.abs(ry-targetY)+Math.abs(lift-targetLift)<.09;
+    if(settled) {rx=targetX;ry=targetY;lift=targetLift;last=0;
+      if(returningCard===reset) returningCard=undefined;
+    }
+    else schedule(draw);
+    model.style.transform="perspective(310cqw) translateY("+(-lift)+"cqw) rotateX("+rx+"deg) rotateY("+ry+"deg)";
+    if(paint && !failed) {
+      try {
+        paint(canvas,color,rx,ry,lift,hover||focus);
+        if(!bay.dataset.solid) bay.dataset.solid="true";
+      } catch {fallback();}
+    }
+  }
+  function invalidate(){rect=null;}
+  function point(e:PointerEvent) {
+    if(e.pointerType==="touch" || button.dataset.flying) return;
+    if(!hover) {
+      if(returningCard===reset) returningCard=undefined;
+      hover=true;
+      window.addEventListener("scroll",invalidate,true);
+      window.addEventListener("resize",invalidate);
+      schedule(draw);
+    }
+    if(!moving||reduce.matches) return;
+    rect??=button.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    const x=Math.max(-1,Math.min(1,(e.clientX-rect.left)/rect.width*2-1));
+    const y=Math.max(-1,Math.min(1,(e.clientY-rect.top)/rect.height*2-1));
+    tx=21-y*9;ty=x*18-4;
+    schedule(draw);
+  }
+  function leave() {
+    if (!hover) return;
+    if (returningCard && returningCard !== reset) returningCard();
+    returningCard=reset;
+    detachPointer();
+    schedule(draw);
+  }
+  function detachPointer() {
+    if(!hover)return;
+    hover=false;rect=null;
+    window.removeEventListener("scroll",invalidate,true);
+    window.removeEventListener("resize",invalidate);
+  }
+  function keyboard(){focus=button.matches(":focus-visible");schedule(draw);}
+  function blur(){focus=false;schedule(draw);}
+  function reset(){
+    if(returningCard===reset) returningCard=undefined;
+    detachPointer();pending.delete(draw);focus=false;
+    rx=22;ry=-10;lift=0;last=0;
+    model.style.removeProperty("transform");
+    if(shown && paint && !failed) {
+      try {paint(canvas,color,rx,ry,lift,false);}catch{fallback();}
+    }
+  }
+  const unwatch=watchCard(button,show=>{
+    shown=show;
+    if(!show){
+      reset();delete bay.dataset.solid;
+      canvas.width=canvas.height=0;
+      return;
+    }
+    if(failed)return;
+    const width=Math.min(600, Math.max(240,Math.ceil(bay.clientWidth*1.2*Math.min(devicePixelRatio,2))));
+    canvas.width=width;canvas.height=Math.round(width*.8);
+    rendererModule??=import("./cartridge-body");
+    rendererModule.then(module=>{
+      if(!disposed&&shown){paint=activePainter=module.paintCartridge;schedule(draw);}
+    }).catch(()=>{if(!disposed)fallback();});
+  });
+  button.addEventListener("pointerenter",point);
+  button.addEventListener("pointermove",point);
+  button.addEventListener("pointerleave",leave);
+  button.addEventListener("pointercancel",leave);
+  button.addEventListener("focus",keyboard);
+  button.addEventListener("blur",blur);
+  button.addEventListener("cartreset",reset);
+  reduce.addEventListener("change",reset);
+  return ()=>{
+    disposed=true;unwatch();
+    button.removeEventListener("pointerenter",point);
+    button.removeEventListener("pointermove",point);
+    button.removeEventListener("pointerleave",leave);
+    button.removeEventListener("pointercancel",leave);
+    button.removeEventListener("focus",keyboard);
+    button.removeEventListener("blur",blur);
+    button.removeEventListener("cartreset",reset);
+    reduce.removeEventListener("change",reset);
+  };
+}
+export function Slot({
+  g,
+  onPick,
+  moving, badge,
+}: {
+  badge?:string;
+  g: Game;
+  onPick: () => void;
+  moving: boolean;
 }) {
-  const surface=useRef<HTMLCanvasElement>(null);
-  const color=resin(g);
-  useLayoutEffect(()=>{
-    const target=surface.current!;
-    const bay=target.parentElement!;
-    let cancelled=false;
-    import("./cartridge-body").then(({paintCartridge})=>{
-      if(cancelled)return;
-      paintCartridge(target,color,12,-5,0,false,true);
-      activePainter=paintCartridge;
-      bay.dataset.solid="";
-    }).catch(()=>{delete bay.dataset.solid});
-    return ()=>{cancelled=true;delete bay.dataset.solid};
-  },[color]);
+  const model = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const surface = useRef<HTMLCanvasElement>(null);
+  const style = shellStyle(g);
+  const color = (style as Record<string,string>)["--resin"];
+  useEffect(() => bindCard(button.current!, model.current!, surface.current!, color, moving), [moving, color, g.id]);
+
   return (
-    <button className="slot pixelSlot" aria-label={g.name+" · "+(badge||states[g.status])}
-      onFocus={warmReader} onPointerEnter={warmReader} onPointerDown={warmReader} onClick={onPick}>
-      <div className="bay" data-bay={g.id} style={{"--poster":"url(/cart-"+skinFor(g)+".webp)"} as CSSProperties}>
-        <div className={"model cartPreview"+(moving?" tiltable":"")} style={shellStyle(g)}>
-          <div className="face front"><PixelFace g={g} badge={badge}/></div>
+    <button ref={button} className="slot" aria-label={g.name}
+      title={g.name + " · " + (badge || states[g.status])} onClick={onPick}>
+      <div className="bay" data-bay={g.id}>
+        <div ref={model} className="model cartPreview" style={style}>
+          <CartridgeFront g={g} badge={badge} preview />
         </div>
-        <canvas aria-hidden="true" className="cartridgeSurface" width={192} height={154} ref={surface}/>
+        <canvas ref={surface} className="cartridgeSurface" width={0} height={0} aria-hidden="true" />
       </div>
     </button>
   );
@@ -206,20 +378,19 @@ export function Viewer({
     const slot = bay.closest("button")!;
     // Snapshot the displayed pose before resetting the shelf. CSS and
     // WebGL use the same camera, rotation order and screen-space translation.
-    const transform = getComputedStyle(old).transform;
-    const pose = new DOMMatrix(transform==="none" ? undefined : transform);
+    const pose = new DOMMatrix(getComputedStyle(old).transform);
     const startX = Math.atan2(pose.m23, pose.m22) * 180 / Math.PI;
     const startY = Math.atan2(pose.m31, pose.m11) * 180 / Math.PI;
     const startLift = -pose.m42 * 100 / Math.max(1, bay.getBoundingClientRect().width);
     const surface = stage.querySelector<HTMLCanvasElement>("canvas")!;
     const color = el.style.getPropertyValue("--resin").trim();
-    const paint = activePainter;
+    const paint = bay.dataset.solid ? activePainter : undefined;
     const animate = motion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let useSolid = !!paint;
     let frame = 0, progress = 0, disposed = false, returning = false;
     old.style.visibility = "hidden";
     slot.dataset.flying = "true";
-
+    slot.dispatchEvent(new Event("cartreset"));
     dlg.showModal();
     const ease = (v:number) => v*v*(3-2*v);
     function resizeSurface(width:number) {
@@ -262,10 +433,9 @@ export function Viewer({
         const ry = -10*(1-turn)+180*turn+(startY+10)*hover;
         const lift = startLift*hover;
         const scale = ratio+(1-ratio)*fly;
-        const stretch = 1 + (from.height/(to.height*ratio)-1)*(1-turn);
         const arc = Math.sin(progress*Math.PI)*Math.min(40,innerHeight*.045);
         stage.style.transform = "translateY(-1.5vh) translate3d("+
-          dx*(1-fly)+"px,"+(dy*(1-fly)-arc)+"px,0) scale("+scale+","+(scale*stretch)+")";
+          dx*(1-fly)+"px,"+(dy*(1-fly)-arc)+"px,0) scale("+scale+")";
         el.style.transform = "perspective(310cqw) translateY("+(-lift)+"cqw) rotateX("+rx+"deg) rotateY("+ry+"deg)";
         if(useSolid && paint){
           try {

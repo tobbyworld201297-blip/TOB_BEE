@@ -1,55 +1,45 @@
 "use client";
-
+import "./studio-art.css";
 import {Sky} from "./sky"
 import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
 import {channel,stations,ownChannel,type Broadcast} from "./recordings"
-import {ArrowUp, Tv, Play} from "lucide-react"
+import {ArrowUp, Trophy, Tv, Play} from "lucide-react"
 import { GameLookup } from "./game-lookup";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Heart,
   Dices,
+  CalendarDays,
+  Layers,
+  Clock,
+  Star,
   MessagesSquare,
 
+  Sparkles,
+  Gamepad2,
   ChartNoAxesColumn,
+  UserRound,
   Search,
   X,
   Plus,
   Check,
   Settings2,
   Radio,
+  Menu,
   ChevronDown,
-
   SquarePen,
 } from "lucide-react";
-import { Viewer, Slot, duration } from "./cartridge";
+import { Viewer, Slot, duration, last } from "./cartridge";
 import { SlidersHorizontal, History } from "lucide-react";
 import { initial, states, Hub } from "./data";
-import "./pixel.css";
-const glyphs = {
-  catalog:"M2 1h8v1h1v7h-1v2H2V9H1V2h1zm1 2v4h6V3zm1 5v2h4V8z",
-  archive:"M1 1h10v8H7l-2 2H3V9H1zm1 1v6h8V2zm3 1h1v1h2v2H6v1H5z",
-  ideas:"M1 1h10v8H6v1H5v1H3V9H1zm1 1v6h8V2zm1 2h1v2H3zm2 0h2v2H5zm3 0h1v2H8z",
-  vote:"M1 6h2v4H1zm4-5h2v9H5zm4 3h2v6H9zM0 11h12v1H0z",
-  developers:"M4 1h4v2h3v7H1V3h3zm1 1v1h2V2zM2 5v1h3v1h2V6h3V5z",
-  social:"M4 1h4v1h1v3H8v1H4V5H3V2h1zM3 7h6v1h2v3H1V8h2z",
-  fx:"M4 1h1v2h1v1h2v1H6v1H5v2H4V6H3V5H1V4h2V3h1zm5 5h1v2h2v1h-2v2H9V9H7V8h2z",
-  menu:"M1 1h10v2H1zm0 4h10v2H1zm0 4h10v2H1z",
-  close:"M1 1h2v2h2v2h2V3h2V1h2v2H9v2H7v2h2v2h2v2H9V9H7V7H5v2H3v2H1V9h2V7h2V5H3V3H1z",
-  twitch:"M1 0h11v8h-2v2H7v1H6v1H4v-2H1zm2 1v7h2v2l2-2h2V7h2V1zm2 2h1v3H5zm3 0h1v3H8z"
-};
-function Glyph({name}:{name:keyof typeof glyphs}){
-  return <svg viewBox="0 0 12 12" aria-hidden="true" fill="currentColor" stroke="none" shapeRendering="crispEdges">
-    <path d={glyphs[name]} fillRule="evenodd"/>
-  </svg>;
-}
 type Game = Hub["games"][number];
-const wide = () => window.innerWidth < 610 ? 1 : window.innerWidth < 920 ? 2 : 3;
-function viewport(change:()=>void) {
-  window.addEventListener("resize",change);
-  return ()=>window.removeEventListener("resize",change);
-}
-const defaultSize=()=>3;
+// The location does not change during this document's lifetime. Keep the
+// server snapshot deterministic without scheduling a synchronous effect.
+const subscribeLocation = () => () => {};
+const localStressPreview = () =>
+  window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+const noStressPreview = () => false;
 const start = {
   ideas: [] as Idea[],developers:[] as Submission[],
   admin: false,
@@ -201,7 +191,7 @@ export default function Home() {
   const [genre, setGenre] = useState(""),
     [year, setYear] = useState(""),
     [page, go] = useState("catalog"),
-    [offset, more] = useState(0),
+    [limit, more] = useState(12),
     [motion, animate] = useState(true),
     [randomId, pick] = useState("");
   useEffect(() => {
@@ -256,24 +246,10 @@ export default function Home() {
     (g) =>
       (!shelf||(shelf===1?g.status===0:shelf===2?Number(g.score)===10:shelf===3?g.chat:recorded.some(r=>r.game?.id===g.id)))&&(!genre || g.genre === genre) && (!year || getYears(g).includes(year)),
   );
-  const count=useSyncExternalStore(viewport,wide,defaultSize);
-  const pages=Math.ceil(games.length/count);
-  const currentPage=Math.max(0,Math.min(pages-1,Math.floor(offset/count)));
-  const first=currentPage*count;
-  const touch=useRef<number|null>(null);
-  function turn(step:number) {
-    if(pages>1) more(((currentPage+step+pages)%pages)*count);
-  }
-  useEffect(()=>{
-    if(!menu) return;
-    function dismiss(e:Event) {
-      if(e.target instanceof Element && !e.target.closest(".pxHeader")) toggle(false);
-    }
-    function key(e:KeyboardEvent){if(e.key==="Escape") toggle(false);}
-    document.addEventListener("pointerdown",dismiss);
-    document.addEventListener("keydown",key);
-    return ()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",key);};
-  },[menu]);
+  const [stressEnabled, setStress] = useState(true);
+  const stress = useSyncExternalStore(subscribeLocation, localStressPreview, noStressPreview) && stressEnabled;
+  const previewGames = stress && games.length ? Array.from({length:Math.max(0,48-games.length)},(_,i)=>({...games[i%games.length],id:"preview-"+i,name:games[i%games.length].name+" · тест "+(i+1)})) : [];
+  const visibleGames = [...games,...previewGames];
   const years = Array.from(new Set(d.games.flatMap(getYears)))
     .sort()
     .reverse();
@@ -293,7 +269,7 @@ export default function Home() {
   }, [randomId]);
   function surprise() {
     const index = Math.floor(Math.random() * games.length);
-    more(index);
+    more(Math.max(limit, index + 1));
     pick(games[index].id);
   }
   function reset() {setShelf(0);
@@ -301,19 +277,32 @@ export default function Home() {
     search("");
     setGenre("");
     setYear("");
-    more(0);
+    more(12);
+  }
+  function cards(arr: Game[]) {
+    return (
+      <div
+        className={
+          arr.length === 4 ||
+          arr.length === 7 ||
+          arr.length === 8 ||
+          arr.length >= 10
+            ? "collection dense"
+            : "collection"
+        }
+      >
+        {arr.map((g) => (
+          <Slot key={g.id} g={g} moving={motion} onPick={() => {if(!g.id.startsWith("preview-"))setView(g)}} />
+        ))}
+      </div>
+    );
   }
   const brand = (
-    <a href="#catalog" className="pxBrand" aria-label="TOB_BEE — коллекция" onClick={()=>toggle(false)}>
-      <svg viewBox="0 0 20 16" aria-hidden="true" shapeRendering="crispEdges">
-        <path fill="#fff1cd" d="M0 5h4v1h2v4H2V9H0zm20 0h-4v1h-2v4h4V9h2z"/>
-        <path fill="#bb94ca" d="M1 10h5v2H2v-1H1zm18 0h-5v2h4v-1h1z"/>
-        <path fill="#ffb715" d="M5 0h2v2H5zm2 2h1v2H7zm6-2h2v2h-2zm-1 2h1v2h-1zM6 4h8v1h1v5H5V5h1zm0 7h8v2H6zm2 3h4v1h-1v1H9v-1H8z"/>
-        <path fill="#fff0a5" d="M6 5h8v1H6z"/>
-        <path fill="#2a172e" d="M7 7h2v2H7zm4 0h2v2h-2z"/>
-        <path fill="#e29656" d="M4 6h1v4H4zm11 0h1v4h-1z"/>
-      </svg>
-      <span>TOB<span>_BEE</span></span>
+    <a href="#catalog" className="brand" onClick={() => toggle(false)}>
+      <span className="mark">
+        <img src="/logo.webp" alt="" />
+      </span>
+      TOB_BEE
     </a>
   );
   const propose = (
@@ -373,40 +362,28 @@ export default function Home() {
             </article>);
   const community={admin,signed,busy,request,edit:startEdit,login,motion};
   const catalog = !["developers","ideas", "vote", "social", "archive"].includes(page);
-  const room = useRef<HTMLCanvasElement>(null);
-  const live = Boolean(d.live && d.channel);
-  useEffect(()=>{
-    const canvas=room.current;
-    if(!canvas||!catalog)return;
-    let cancelled=false, dispose:(()=>void)|undefined;
-    import("./home-scene").then(({mountRoom})=>{
-      if(!cancelled)dispose=mountRoom(canvas,motion,live);
-    }).catch(()=>{ /* Keep the illustrated fallback and working archive link. */ });
-    return ()=>{cancelled=true;dispose?.()};
-  },[catalog,motion,live]);
   const links = [
-    ["catalog", "Коллекция"],
+    ["catalog", "Коллекция", <Gamepad2 key="catalog" />],
 
-    ["archive", "Эфиры"],
-    ["ideas","Предложения"],
-    ["vote","Опрос"],
-    ["developers","Разработчикам"],
-    ["social", "Обо мне"],
+    ["archive", "Эфиры", <Radio key="archive" />],
+    ["ideas","Предложения",<MessagesSquare key="ideas"/>],
+    ["vote","Опрос",<ChartNoAxesColumn key="vote"/>],
+    ["developers","Разработчикам",<Layers key="developers"/>],
+    ["social", "Обо мне", <UserRound key="social" />],
   ] as const;
   const archive = d.games
     .flatMap((g) => (g.sessions || []).map((s) => ({ ...s, g })))
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <div className={motion ? "pixel moving" : "pixel quiet"}>
-      {!catalog&&<Sky motion={motion}/>}
-      <header className="pxHeader">
+    <div className={motion ? "moving" : "quiet"}>
+      <Sky motion={motion}/>
+      <header>
         <div className="wrap bar">
           {brand}
-          <nav aria-label="Разделы" id="pxNav" className={menu ? "visible" : ""}>
-            {links.map(([id, name]) => (
+          <nav className={menu ? "visible" : ""}>
+            {links.map(([id, name, icon]) => (
               <a
                 key={id}
-                aria-current={page===id?"page":undefined}
                 href={"#" + id}
                 className={
                   page === id ? "on" : ""
@@ -417,7 +394,7 @@ export default function Home() {
                     window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
-                <Glyph name={id}/>
+                {icon}
                 {name}
               </a>
             ))}
@@ -433,17 +410,17 @@ export default function Home() {
                 animate(!motion);
               }}
             >
-              <Glyph name="fx"/>
+              <Sparkles />
             </button>
             {admin ? (
               <button className="btn cabinet" onClick={() => open("admin")}>
-                <Glyph name="social"/>
+                <UserRound />
                 Кабинет
               </button>
             ) : signed ? (
               <button className="btn cabinet" onClick={() => open("user")}>
-                {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<Glyph name="social"/>}
-                <span>{viewer?.display||"Профиль"}</span>
+                {viewer?.avatar?<img className="twitchAvatar" src={viewer.avatar} alt=""/>:<UserRound />}
+                {viewer?.display||"Профиль"}
               </button>
             ) : (
               <a
@@ -452,16 +429,16 @@ export default function Home() {
                 target="_top"
                 href={"/api/auth/twitch?return_to=/%23"+encodeURIComponent(page)}
               >
-                <Glyph name="twitch"/>
+                <UserRound />
                 Twitch
               </a>
             )}
             <button
-              aria-label="Меню" aria-expanded={menu} aria-controls="pxNav"
+              aria-label="Меню"
               className="mobile"
               onClick={() => toggle(!menu)}
             >
-              <Glyph name={menu?"close":"menu"}/>
+              {menu ? <X /> : <Menu />}
             </button>
           </div>
         </div>
@@ -477,56 +454,125 @@ export default function Home() {
         {err && !modal && <p role="alert">{err}</p>}
         {catalog && (
           <>
-            <section className="panorama">
-              <canvas ref={room} aria-hidden="true"/>
-              <h1>Игровая<br/>летопись</h1>
-              <a className="pixelTV" href={d.live&&d.channel?d.channel:"#archive"} aria-label={d.live&&d.channel?"Смотреть прямой эфир":"Открыть записи эфиров"}>
-                <span className={d.live&&d.channel?"online":""}>{live?"В эфире":"Офлайн"}</span>
-              </a>
-
-            </section>
-            <section className="arcade" aria-label="Коллекция игр">
-              <h2><span>Моя коллекция</span></h2>
-              <div className="deckTools">
-                <div className="statusKeys" role="group" aria-label="Статус игры">
-                  {["Все игры",...states.slice(0,3)].map((name,i)=>
-                    <button key={name} aria-pressed={filter===i-1} onClick={()=>{select(i-1);more(0)}}>{name}</button>)}
+            <section className="hero">
+              <div className="studio channelArtwork" aria-hidden="true" />
+              <div className="intro">
+                <div className={"air " + (d.live ? "live" : "")}>
+                  <i />
+                  {d.live ? "В ЭФИРЕ" : "ОФЛАЙН"}
                 </div>
-                <select aria-label="Жанр" value={genre} onChange={e=>{setGenre(e.target.value);more(0)}}>
-                  <option value="">Все жанры</option>
-                  {Array.from(new Set(d.games.map(g=>g.genre).filter(Boolean))).sort().map(v=><option key={v}>{v}</option>)}
-                </select>
-                <label className="pxFind"><Search/><input type="search" aria-label="Найти игру" placeholder="Найти игру" value={q} onChange={e=>{search(e.target.value);more(0)}}/></label>
-                <button aria-expanded={extra} aria-label="Дополнительные фильтры" title="Фильтры" onClick={()=>advanced(!extra)}><SlidersHorizontal/></button>
-                <button aria-label="Случайная игра" title="Случайная игра" disabled={!games.length} onClick={surprise}><Dices/></button>
+                <h1>
+                  TOB<span>_</span>BEE
+                </h1>
+                {d.live&&d.channel&&<a className="btn yellow" href={d.channel} target="_blank" rel="noreferrer"><Radio/>Смотреть стрим</a>}
               </div>
-              {extra&&<div className="deckTools secondary">
-                <select value={filter} aria-label="Все статусы" onChange={e=>{select(+e.target.value);more(0)}}>
-                  <option value="-1">Все статусы</option>
-                  {states.map((name,i)=><option value={i} key={name}>{name}</option>)}
-                </select>
-                <select value={shelf} aria-label="Полка" onChange={e=>{setShelf(+e.target.value);more(0)}}>
-                  {["Все полки","Сейчас играю","Золотая полка","Выбор чата","С записями"].map((name,i)=><option key={name} value={i}>{name}</option>)}
-                </select>
-                <select value={year} aria-label="Год стрима" onChange={e=>{setYear(e.target.value);more(0)}}>
-                  <option value="">Год стрима</option>
-                  {years.map(v=><option key={v}>{v}</option>)}
-                </select>
-                <button onClick={reset}>Сбросить</button>
-              </div>}
-              {!extra && (year||shelf>0||filter>2) && <button className="pxReset" onClick={reset}>Сбросить фильтры ×</button>}
-              {games.length ? <div className="archiveRack" role="group" aria-label="Игры на полке"
-                onKeyDown={e=>{if(e.key==="ArrowLeft")turn(-1);if(e.key==="ArrowRight")turn(1)}}
-                onTouchStart={e=>{touch.current=e.touches[0].clientX}}
-                onTouchEnd={e=>{const delta=(touch.current??e.changedTouches[0].clientX)-e.changedTouches[0].clientX;touch.current=null;if(Math.abs(delta)>58)turn(delta<0?1:-1)}}>
-                <button className="rackArrow" disabled={pages<2} onClick={()=>turn(-1)} aria-label="Предыдущая полка">‹</button>
-                <div className="gameRow">
-                  {games.slice(first,first+count).map(g=><Slot key={g.id} g={g} moving={motion} onPick={()=>setView(g)}/>)}
-                </div>
-                <button className="rackArrow" disabled={pages<2} onClick={()=>turn(1)} aria-label="Следующая полка">›</button>
-              </div> : <div className="pxEmpty">Игр не найдено <button className="btn yellow" onClick={reset}>Сбросить фильтры</button></div>}
-              <div className="rackBase"><output aria-live="polite">{pages ? currentPage+1 : 0} / {pages}</output></div>
             </section>
+ <section className="library">
+              <div className="heading">
+                <h2>
+                  Коллекция игр <span>{d.games.length}</span>{stress&&<button className="previewToggle" onClick={()=>setStress(false)}>Тест скролла · {visibleGames.length} ×</button>}
+                </h2>
+                </div><div className="libraryLayout"><div className="libraryControls"><div className="filters">
+                  <label>
+                    <Search />
+                    <input
+                      placeholder="Найти игру..."
+                      aria-label="Поиск игр"
+                      value={q}
+                      onChange={(e) => search(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    <select
+                      aria-label="Статус"
+                      value={filter}
+                      onChange={(e) => select(+e.target.value)}
+                    >
+                      <option value="-1">Все статусы</option>
+                      {states.map((s, i) => (
+                        <option key={i} value={i}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown />
+                  </label>
+                  <button
+                    className="square"
+                    title="Больше фильтров"
+                    aria-label="Больше фильтров"
+                    aria-pressed={extra}
+                    onClick={() => advanced(!extra)}
+                  >
+                    <SlidersHorizontal />
+                  </button>
+                  <button
+                    className="square"
+                    title="Случайная игра"
+                    aria-label="Случайная игра"
+                    disabled={!games.length}
+                    onClick={surprise}
+                  >
+                    <Dices />
+                  </button>
+                </div>
+<div className="shelves">{['Все игры','Сейчас играю','Золотая полка','Выбор чата','С записями'].map((label,i)=><button key={i} aria-pressed={i===shelf} onClick={()=>{setShelf(i);more(12)}}>{i===2?<Trophy/>:i===4?<Tv/>:null}{label}</button>)}</div>
+              {extra && (
+                <div className="filters ext">
+                  <label>
+                    <select
+                      aria-label="Жанр"
+                      value={genre}
+                      onChange={(e) => setGenre(e.target.value)}
+                    >
+                      <option value="">Все жанры</option>
+                      {Array.from(new Set(d.games.map((g) => g.genre)))
+                        .filter(Boolean)
+                        .map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                    </select>
+                    <ChevronDown />
+                  </label>
+                  <label>
+                    <select
+                      disabled={!years.length}
+                      title={
+                        years.length
+                          ? "Год стрима"
+                          : "В карточках ещё не указан год стрима"
+                      }
+                      aria-label="Год стрима"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                    >
+                      <option value="">Год стрима</option>
+                      {years.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                    <ChevronDown />
+                  </label>
+                </div>
+              )}
+              </div><div className="libraryScroll">{(q || filter !== -1 || genre || year) && (
+                <button className="btn clear" onClick={reset}>
+                  Найдено игр — {games.length} · Сбросить <X />
+                </button>
+              )}
+              {cards(stress ? visibleGames : games.slice(0, limit))}
+              {!stress && games.length > limit && (
+                <button
+                  className="btn yellow extra"
+                  onClick={() => more(limit + 12)}
+                >
+                  Показать ещё
+                </button>
+              )}
+              {!games.length && (
+                <aside>{shelf===2?"На золотую полку попадают игры с оценкой 10 из 10.":shelf===3?"Здесь будут игры, которые выбрал чат.":"Игр пока нет. Попробуй другие фильтры."}<button className="btn" onClick={reset}>Все игры</button></aside>
+              )}
+            </div></div></section>
           </>
         )}
         {page === "archive" && (
@@ -627,7 +673,7 @@ export default function Home() {
           if (e.target === dialog.current) open();
         }}
       >
-        <div className="inside" data-section={modal} key={modal}>
+        <div className="inside" key={modal}>
           <button className="close" aria-label="Закрыть" onClick={() => open()}>
             <X />
           </button>
