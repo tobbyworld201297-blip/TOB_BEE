@@ -1,6 +1,5 @@
 "use client";
 
-import {HeroTV} from "./hero-tv"
 import {Sky} from "./sky"
 import {Ideas,Developers,Pitch,blank,type Submission,type Idea} from "./community"
 import {TV,Tune} from "./tv"
@@ -374,6 +373,17 @@ export default function Home() {
             </article>);
   const community={admin,signed,busy,request,edit:startEdit,login,motion};
   const catalog = !["developers","ideas", "vote", "social", "archive"].includes(page);
+  const room = useRef<HTMLCanvasElement>(null);
+  const live = Boolean(d.live && d.channel);
+  useEffect(()=>{
+    const canvas=room.current;
+    if(!canvas||!catalog)return;
+    let cancelled=false, dispose:(()=>void)|undefined;
+    import("./home-scene").then(({mountRoom})=>{
+      if(!cancelled)dispose=mountRoom(canvas,motion,live);
+    }).catch(()=>{ /* Keep the illustrated fallback and working archive link. */ });
+    return ()=>{cancelled=true;dispose?.()};
+  },[catalog,motion,live]);
   const links = [
     ["catalog", "Коллекция"],
 
@@ -468,11 +478,12 @@ export default function Home() {
         {catalog && (
           <>
             <section className="panorama">
-              <div className="ivy ivyLeft" aria-hidden="true"/>
-              <div className="ivy ivyRight" aria-hidden="true"/>
-              <div className="capBee" role="img" aria-label="Пчёлка TOB_BEE в чёрной кепке"/>
+              <canvas ref={room} aria-hidden="true"/>
               <h1>Игровая<br/>летопись</h1>
-              <HeroTV manual={d.live} channel={d.channel}/>
+              <a className="pixelTV" href={d.live&&d.channel?d.channel:"#archive"} aria-label={d.live&&d.channel?"Смотреть прямой эфир":"Открыть записи эфиров"}>
+                <span className={d.live&&d.channel?"online":""}>{live?"В эфире":"Офлайн"}</span>
+              </a>
+
             </section>
             <section className="arcade" aria-label="Коллекция игр">
               <h2><span>Моя коллекция</span></h2>

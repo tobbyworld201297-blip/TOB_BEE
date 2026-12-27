@@ -18,9 +18,9 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <head>
-        <link rel="preload" as="image" href="/bee-cap.webp"/>
-        <link rel="preload" as="image" href="/walnut-tv.webp"/>
-        {["press-start-2p-latin-400","press-start-2p-cyrillic-400","russo-one-cyrillic-400","rubik-cyrillic-600","rubik-cyrillic-400"].map(font=>(
+        <link rel="preload" as="image" href="/room-wide.webp" media="(width > 720px)"/>
+        <link rel="preload" as="image" href="/room-small.webp" media="(width <= 720px)"/>
+        {["press-start-2p-latin-400","press-start-2p-cyrillic-400","russo-one-cyrillic-400","rubik-cyrillic-400"].map(font=>(
           <link key={font} rel="preload" href={"/"+font+"-normal.woff2"} as="font" type="font/woff2" crossOrigin="anonymous"/>
         ))}
       </head>
